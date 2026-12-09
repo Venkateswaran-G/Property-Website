@@ -188,6 +188,24 @@ export function ExteriorEnvironment() {
         <meshStandardMaterial color="#d4cbb9" roughness={0.9} />
       </mesh>
 
+      {/* Wrought-Iron Estate Gate Piers & Warm Pier Lanterns */}
+      {[-4.2, 4.2].map((gx) => (
+        <group key={gx} position={[gx, 0, 27.5]}>
+          <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 2.7, 0.9]} />
+            <meshStandardMaterial map={limestoneTex} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 2.85, 0]} castShadow>
+            <sphereGeometry args={[0.32, 12, 12]} />
+            <meshStandardMaterial map={limestoneTex} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 3.28, 0]}>
+            <boxGeometry args={[0.24, 0.36, 0.24]} />
+            <meshStandardMaterial color="#C6A46A" emissive="#ffd180" emissiveIntensity={1.2} />
+          </mesh>
+        </group>
+      ))}
+
       {/* Classical Limestone Courtyard Fountain */}
       <group position={[0, 0, 17.5]}>
         <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
@@ -337,6 +355,20 @@ export function ExteriorEnvironment() {
         </mesh>
       </group>
 
+      {/* Projecting East & West Gabled Manor Wings for Authentic Silhouette */}
+      {[-11.2, 11.6].map((wx) => (
+        <group key={wx} position={[wx, 0, 10.6]}>
+          <mesh position={[0, 3.7, 0]} castShadow receiveShadow>
+            <boxGeometry args={[6.2, 7.4, 1.6]} />
+            <meshStandardMaterial map={limestoneTex} roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 8.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[4.6, 2.5, 4]} />
+            <meshStandardMaterial color="#434742" roughness={0.88} />
+          </mesh>
+        </group>
+      ))}
+
       {/* Pitched Cotswold Slate Roof + Twin Stone Chimneys */}
       <mesh position={[0.4, 9.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[22.0, 3.8, 4]} />
@@ -362,6 +394,25 @@ export function ExteriorEnvironment() {
         <boxGeometry args={[28, 0.08, 8.5]} />
         <meshStandardMaterial map={limestoneTex} roughness={0.86} />
       </mesh>
+      {/* Stone Terrace Balustrades */}
+      {[-9.5, 9.5].map((bx) => (
+        <mesh key={bx} position={[bx, 0.45, -18.8]} castShadow receiveShadow>
+          <boxGeometry args={[8.5, 0.85, 0.28]} />
+          <meshStandardMaterial map={limestoneTex} roughness={0.84} />
+        </mesh>
+      ))}
+      {/* Outdoor Firepit Lounge */}
+      <group position={[8.5, 0, -14.8]}>
+        <mesh position={[0, 0.25, 0]} castShadow>
+          <cylinderGeometry args={[0.85, 0.95, 0.45, 18]} />
+          <meshStandardMaterial map={limestoneTex} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.5, 0]}>
+          <sphereGeometry args={[0.32, 10, 10]} />
+          <meshStandardMaterial color="#e88a3c" emissive="#d96b1f" emissiveIntensity={1.4} />
+        </mesh>
+        <pointLight position={[0, 0.9, 0]} color="#ffb870" intensity={1.4} distance={7} />
+      </group>
       {/* Outdoor Dining Table & Chairs */}
       <group position={[0, 0, -14.8]}>
         <mesh position={[0, 0.78, 0]} castShadow receiveShadow>

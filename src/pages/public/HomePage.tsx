@@ -1,9 +1,5 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { ArrowRight, Compass, Play, Quote, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Compass, Play, Quote } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { BRAND } from '@/constants/brand';
 import { useVillas } from '@/features/properties/useVillas';
@@ -13,35 +9,10 @@ import { LuxuryImage } from '@/components/common/LuxuryImage';
 import { Reveal } from '@/components/common/Reveal';
 import { VillaCard } from '@/components/property/VillaCard';
 import { VillaSearchBar } from '@/components/property/VillaSearchBar';
-import { Button } from '@/components/ui/Button';
-import { WalkthroughPlayer } from '@/components/walkthrough/WalkthroughPlayer';
-import { ASHBOURNE_MANOR_WALKTHROUGH } from '@/data/walkthroughs';
-
-const newsletterSchema = z.object({
-  email: z.string().email('Please enter a valid email address.'),
-});
-
-type NewsletterFormValues = z.infer<typeof newsletterSchema>;
 
 export function HomePage() {
   const { villas } = useVillas();
   const featuredVillas = villas.filter((v) => v.featured).slice(0, 4);
-  const [walkthroughPreviewOpen, setWalkthroughPreviewOpen] = useState(false);
-  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<NewsletterFormValues>({
-    resolver: zodResolver(newsletterSchema),
-  });
-
-  const onNewsletterSubmit = async () => {
-    setNewsletterSubscribed(true);
-    reset();
-  };
 
   return (
     <>
@@ -146,19 +117,18 @@ export function HomePage() {
                 naturally between rooms and floors at your own pace.
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
-                <Button
-                  variant="gold"
-                  size="lg"
-                  onClick={() => setWalkthroughPreviewOpen(true)}
+                <Link
+                  to={ROUTES.villaExplore('ashbourne-manor-cotswolds')}
+                  className="inline-flex items-center gap-2 bg-[#C6A46A] px-7 py-4 text-xs font-medium tracking-[0.14em] uppercase text-[#171916] transition-colors hover:bg-[#b89558]"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
-                  <span>Preview Walkthrough</span>
-                </Button>
+                  <span>Explore Ashbourne in 3D</span>
+                </Link>
                 <Link
                   to={ROUTES.villaDetail('ashbourne-manor-cotswolds')}
                   className="inline-flex items-center gap-2 border border-[#F7F5EF]/30 px-6 py-4 text-xs font-medium tracking-[0.12em] uppercase text-[#F7F5EF] hover:border-[#C6A46A] hover:text-[#C6A46A] transition-colors"
                 >
-                  Explore Ashbourne Manor
+                  View Villa Details
                 </Link>
               </div>
             </Reveal>
@@ -168,20 +138,19 @@ export function HomePage() {
             <Reveal delay={0.1}>
               <div className="relative border border-[#343832] bg-[#343832]/30 p-3">
                 <LuxuryImage
-                  src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"
-                  alt="First-person walkthrough preview inside Ashbourne Manor drawing room"
+                  src="/ashbourne-manor/living-spaces.jpg"
+                  alt="First-person 3D walkthrough preview inside Ashbourne Manor"
                   aspectClassName="aspect-[16/10]"
                 />
-                <button
-                  type="button"
-                  onClick={() => setWalkthroughPreviewOpen(true)}
-                  aria-label="Open interactive walkthrough preview"
-                  className="absolute inset-0 flex items-center justify-center bg-[#171916]/25 transition-colors hover:bg-[#171916]/45 cursor-pointer"
+                <Link
+                  to={ROUTES.villaExplore('ashbourne-manor-cotswolds')}
+                  aria-label="Launch Ashbourne Manor 3D exploration"
+                  className="absolute inset-0 flex items-center justify-center bg-[#171916]/25 transition-colors hover:bg-[#171916]/45"
                 >
                   <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#C6A46A] bg-[#171916]/85 text-[#C6A46A]">
                     <Play className="ml-0.5 h-6 w-6" aria-hidden="true" />
                   </span>
-                </button>
+                </Link>
               </div>
             </Reveal>
           </div>
@@ -372,59 +341,6 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 9. Newsletter Subscription */}
-      <section className="border-t border-[#E7E3DA] bg-[#F7F5EF] py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <Sparkles className="mx-auto h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
-          <h2 className="mt-4 font-editorial text-3xl font-normal text-[#171916] sm:text-4xl">
-            Receive Private Seasonal Releases
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#343832]">
-            Priority calendar access for festive weeks, new estate acquisitions, and seasonal
-            editorial notes from our Mayfair desk.
-          </p>
-
-          {newsletterSubscribed ? (
-            <div className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 border border-[#858B78]/40 bg-[#FFFFFF] px-5 py-4 text-sm text-[#171916]">
-              <CheckCircle2 className="h-4 w-4 text-[#C6A46A]" aria-hidden="true" />
-              <span>Thank you. Your address has been added to our private dispatch.</span>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit(onNewsletterSubmit)}
-              className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row"
-              noValidate
-            >
-              <div className="flex-1 text-left">
-                <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
-                </label>
-                <input
-                  id="newsletter-email"
-                  type="email"
-                  placeholder="your.name@domain.co.uk"
-                  {...register('email')}
-                  className="w-full border border-[#E7E3DA] bg-[#FFFFFF] px-4 py-3 text-sm text-[#171916] placeholder:text-[#858B78] focus:border-[#171916]"
-                />
-                {errors.email && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-700">
-                    {errors.email.message}
-                  </p>
-                )}
-              </div>
-              <Button type="submit" variant="primary" isLoading={isSubmitting}>
-                Subscribe
-              </Button>
-            </form>
-          )}
-        </div>
-      </section>
-
-      <WalkthroughPlayer
-        graph={ASHBOURNE_MANOR_WALKTHROUGH}
-        isOpen={walkthroughPreviewOpen}
-        onClose={() => setWalkthroughPreviewOpen(false)}
-      />
     </>
   );
 }

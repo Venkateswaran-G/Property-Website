@@ -77,7 +77,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [0, 1.75, 22],
     lookAt: [0, 3.2, 8],
     zoneBounds: { minX: -25, maxX: 25, minZ: 11.5, maxZ: 35, minY: -1, maxY: 12 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Arrival.jpg',
+    photoUrl: '/ashbourne-manor/arrival.jpg',
   },
   {
     id: 'front-porch',
@@ -91,7 +91,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [0, 1.7, 11.2],
     lookAt: [0, 1.7, 6],
     zoneBounds: { minX: -3.5, maxX: 3.5, minZ: 10.0, maxZ: 11.5, minY: -0.5, maxY: 4 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Arrival.jpg',
+    photoUrl: '/ashbourne-manor/arrival.jpg',
   },
   {
     id: 'entrance-hall',
@@ -106,7 +106,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [0, 1.7, 7.6],
     lookAt: [0, 1.7, 0],
     zoneBounds: { minX: -4, maxX: 4, minZ: 2.2, maxZ: 10.0, minY: -0.5, maxY: 3.6 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Enterance.jpg',
+    photoUrl: '/ashbourne-manor/entrance.jpg',
   },
   {
     id: 'drawing-room',
@@ -121,7 +121,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [-8.5, 1.7, 5.2],
     lookAt: [-13.5, 1.5, 5.2],
     zoneBounds: { minX: -14, maxX: -4, minZ: 0.2, maxZ: 10.0, minY: -0.5, maxY: 3.6 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Living%20spaces.jpg',
+    photoUrl: '/ashbourne-manor/living-spaces.jpg',
   },
   {
     id: 'orangery-kitchen',
@@ -136,7 +136,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [9.0, 1.7, 5.5],
     lookAt: [11.5, 1.4, 2.5],
     zoneBounds: { minX: 4, maxX: 15, minZ: 0.2, maxZ: 10.0, minY: -0.5, maxY: 3.6 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Living%20spaces.jpg',
+    photoUrl: '/ashbourne-manor/living-spaces.jpg',
   },
   {
     id: 'ground-guest-suite',
@@ -151,7 +151,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [-8.5, 1.7, -4.5],
     lookAt: [-12.0, 1.4, -5.5],
     zoneBounds: { minX: -14, maxX: -4, minZ: -10.0, maxZ: 0.2, minY: -0.5, maxY: 3.6 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Upper%20floor.jpg',
+    photoUrl: '/ashbourne-manor/upper-floor.jpg',
   },
   {
     id: 'pool-pavilion',
@@ -166,7 +166,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [9.5, 1.7, -3.5],
     lookAt: [10.0, 1.0, -8.5],
     zoneBounds: { minX: 4, maxX: 16, minZ: -11.5, maxZ: 0.2, minY: -0.5, maxY: 3.6 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Outdoor%20spaces.jpg',
+    photoUrl: '/ashbourne-manor/outdoor-spaces.jpg',
   },
   {
     id: 'staircase-ascent',
@@ -180,7 +180,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [0, 5.5, -1.5],
     lookAt: [0, 5.2, 4.0],
     zoneBounds: { minX: -4, maxX: 4, minZ: -5.0, maxZ: 4.5, minY: 3.0, maxY: 8.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Enterance.jpg',
+    photoUrl: '/ashbourne-manor/entrance.jpg',
   },
   {
     id: 'principal-suite',
@@ -195,7 +195,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [-8.5, 5.5, 4.5],
     lookAt: [-12.5, 5.0, 4.5],
     zoneBounds: { minX: -14, maxX: -4, minZ: 0.5, maxZ: 10.0, minY: 3.4, maxY: 8.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Upper%20floor.jpg',
+    photoUrl: '/ashbourne-manor/upper-floor.jpg',
   },
   {
     id: 'principal-ensuite',
@@ -210,7 +210,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [-8.5, 5.5, -2.8],
     lookAt: [-11.5, 4.9, -4.0],
     zoneBounds: { minX: -14, maxX: -4, minZ: -6.5, maxZ: 0.5, minY: 3.4, maxY: 8.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Upper%20floor.jpg',
+    photoUrl: '/ashbourne-manor/upper-floor.jpg',
   },
   {
     id: 'south-garden-suites',
@@ -225,7 +225,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [9.0, 5.5, 3.5],
     lookAt: [12.5, 5.0, 3.5],
     zoneBounds: { minX: 4, maxX: 15, minZ: -6.5, maxZ: 10.0, minY: 3.4, maxY: 8.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Upper%20floor.jpg',
+    photoUrl: '/ashbourne-manor/upper-floor.jpg',
   },
   {
     id: 'south-terrace',
@@ -239,7 +239,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [2.0, 1.7, -14.5],
     lookAt: [0, 1.5, -22.0],
     zoneBounds: { minX: -16, maxX: 16, minZ: -19.0, maxZ: -10.5, minY: -0.5, maxY: 6.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Outdoor%20spaces.jpg',
+    photoUrl: '/ashbourne-manor/outdoor-spaces.jpg',
   },
   {
     id: 'rear-garden-finale',
@@ -253,7 +253,7 @@ export const MANOR_SPACES: ManorSpace[] = [
     cameraPosition: [0, 2.1, -25.5],
     lookAt: [0, 3.2, -6.0],
     zoneBounds: { minX: -30, maxX: 30, minZ: -38.0, maxZ: -19.0, minY: -0.5, maxY: 12.0 },
-    photoUrl: '/Ashbourne%20Manor%20villa/Outdoor%20spaces.jpg',
+    photoUrl: '/ashbourne-manor/outdoor-spaces.jpg',
   },
 ];
 

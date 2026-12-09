@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Bath,
   BedDouble,
   Check,
@@ -20,16 +18,13 @@ import { LuxuryImage } from '@/components/common/LuxuryImage';
 import { StickyBookingPanel } from '@/components/property/StickyBookingPanel';
 import { VillaCard } from '@/components/property/VillaCard';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { WalkthroughPlayer } from '@/components/walkthrough/WalkthroughPlayer';
 import { ASHBOURNE_MANOR_WALKTHROUGH } from '@/data/walkthroughs';
 
 export function VillaDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data: villa, isLoading } = useVillaBySlug(slug);
   const { villas } = useVillas();
-  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -69,16 +64,8 @@ export function VillaDetailPage() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          to={ROUTES.villas}
-          className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.12em] uppercase text-[#343832] hover:text-[#171916]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Collection
-        </Link>
-
         {/* Title & Key Metadata */}
-        <div className="mt-6 flex flex-col justify-between gap-6 border-b border-[#E7E3DA] pb-8 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#E7E3DA] pb-8 lg:flex-row lg:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="charcoal">{villa.region}</Badge>
@@ -98,32 +85,52 @@ export function VillaDetailPage() {
           </div>
 
           {villa.hasWalkthrough && villa.id === ASHBOURNE_MANOR_WALKTHROUGH.propertyId && (
-            <Button variant="gold" onClick={() => setWalkthroughOpen(true)}>
+            <Link
+              to={ROUTES.villaExplore(villa.slug)}
+              className="inline-flex items-center gap-2 bg-[#C6A46A] px-6 py-3.5 text-xs font-medium tracking-[0.12em] uppercase text-[#171916] transition-colors hover:bg-[#b89558]"
+            >
               <Compass className="h-4 w-4" aria-hidden="true" />
-              Launch Interactive Walkthrough
-            </Button>
+              Explore in Real-Time 3D
+            </Link>
           )}
         </div>
 
-        {/* Cinematic Gallery */}
-        <div className="mt-8 grid gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+        {/* Cinematic Space-by-Space Gallery (Exterior, Living, Kitchen, Bedroom, Bathroom) */}
+        <div className="mt-8 grid gap-3 lg:grid-cols-12">
+          <div className="relative lg:col-span-6">
             <LuxuryImage
               src={villa.gallery[0] ?? villa.heroImage}
               alt={`${villa.name} exterior`}
-              aspectClassName="aspect-[16/10]"
+              aspectClassName="aspect-[4/3] lg:h-full"
               eager
             />
+            <span className="absolute bottom-3 left-3 bg-[#171916]/80 px-3 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-[#F7F5EF]">
+              Exterior &amp; Grounds
+            </span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
-            {villa.gallery.slice(1, 3).map((img, i) => (
-              <LuxuryImage
-                key={img}
-                src={img}
-                alt={`${villa.name} interior view ${i + 1}`}
-                aspectClassName="aspect-[16/10]"
-              />
-            ))}
+          <div className="grid grid-cols-2 gap-3 lg:col-span-6">
+            {(
+              [
+                { idx: 1, label: 'Living Room' },
+                { idx: 2, label: 'Kitchen & Dining' },
+                { idx: 3, label: 'Bedroom Suite' },
+                { idx: 4, label: 'Bathroom' },
+              ] as const
+            ).map(({ idx, label }) => {
+              const img = villa.gallery[idx] ?? villa.heroImage;
+              return (
+                <div key={label} className="relative">
+                  <LuxuryImage
+                    src={img}
+                    alt={`${villa.name} ${label}`}
+                    aspectClassName="aspect-[4/3]"
+                  />
+                  <span className="absolute bottom-2.5 left-2.5 bg-[#171916]/80 px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] uppercase text-[#F7F5EF]">
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -301,13 +308,6 @@ export function VillaDetailPage() {
         </a>
       </div>
 
-      {villa.hasWalkthrough && villa.id === ASHBOURNE_MANOR_WALKTHROUGH.propertyId && (
-        <WalkthroughPlayer
-          graph={ASHBOURNE_MANOR_WALKTHROUGH}
-          isOpen={walkthroughOpen}
-          onClose={() => setWalkthroughOpen(false)}
-        />
-      )}
     </>
   );
 }

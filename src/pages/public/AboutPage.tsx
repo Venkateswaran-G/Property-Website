@@ -27,7 +27,7 @@ export function AboutPage() {
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-6">
           <LuxuryImage
-            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85"
+            src="https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?auto=format&fit=crop&w=1400&q=85"
             alt="AUREVA private estate grounds"
             aspectClassName="aspect-[4/3]"
           />

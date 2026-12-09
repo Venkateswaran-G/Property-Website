@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Compass,
+  Home,
   Layers,
   Pause,
   Play,
@@ -10,6 +13,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { ROUTES } from '@/constants/routes';
 import { MANOR_SPACES, type ManorFloor } from '@/data/ashbourneManorSpaces';
 import { useManorStore } from '@/stores/useManorStore';
 import { cn } from '@/utils/cn';
@@ -208,6 +212,20 @@ export function ManorHud() {
           >
             Book Your Stay
           </button>
+          <Link
+            to={ROUTES.home}
+            className="inline-flex items-center gap-1 border border-[#FFFFFF]/25 px-3 py-2 text-[11px] font-medium tracking-[0.12em] uppercase text-[#F7F5EF] hover:border-[#C6A46A] hover:text-[#C6A46A] transition-colors"
+          >
+            <Home className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+          <Link
+            to={ROUTES.villaDetail('ashbourne-manor-cotswolds')}
+            className="inline-flex items-center gap-1 border border-[#FFFFFF]/25 px-3 py-2 text-[11px] font-medium tracking-[0.12em] uppercase text-[#F7F5EF] hover:border-[#C6A46A] hover:text-[#C6A46A] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Exit 3D</span>
+          </Link>
         </nav>
       </header>
 

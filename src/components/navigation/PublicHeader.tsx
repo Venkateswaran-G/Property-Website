@@ -6,6 +6,7 @@ import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 
 const navLinks = [
+  { label: 'Home', to: ROUTES.home },
   { label: 'Villas', to: ROUTES.villas },
   { label: 'Destinations', to: ROUTES.destinations },
   { label: 'Experiences', to: ROUTES.experiences },

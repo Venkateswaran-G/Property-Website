@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import {
   createCotswoldLimestoneTexture,
   createFlagstoneTexture,
+  createLimewashPlasterTexture,
   createMarbleTexture,
   createOakWoodTexture,
+  createWovenRugTexture,
 } from '@/three/materials';
 
 function WallWithDoorway({
@@ -196,14 +198,68 @@ function LuxurySofa({
   );
 }
 
+function PottedPlant({
+  position,
+  scale = 1,
+}: {
+  position: [number, number, number];
+  scale?: number;
+}) {
+  return (
+    <group position={position} scale={scale}>
+      {/* Limestone / Terracotta Planter */}
+      <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.24, 0.18, 0.48, 14]} />
+        <meshStandardMaterial color="#b59d84" roughness={0.88} />
+      </mesh>
+      {/* Organic Foliage */}
+      <mesh position={[0, 0.72, 0]} castShadow>
+        <dodecahedronGeometry args={[0.32, 1]} />
+        <meshStandardMaterial color="#4e6142" roughness={0.86} />
+      </mesh>
+      <mesh position={[0.14, 0.9, 0.08]} castShadow>
+        <dodecahedronGeometry args={[0.22, 1]} />
+        <meshStandardMaterial color="#5d724e" roughness={0.86} />
+      </mesh>
+      <mesh position={[-0.12, 0.85, -0.06]} castShadow>
+        <dodecahedronGeometry args={[0.2, 1]} />
+        <meshStandardMaterial color="#445639" roughness={0.86} />
+      </mesh>
+    </group>
+  );
+}
+
+function WarmTableLamp({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.14, 0]} castShadow>
+        <cylinderGeometry args={[0.08, 0.11, 0.28, 12]} />
+        <meshStandardMaterial color="#8f785a" roughness={0.45} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 0.36, 0]}>
+        <cylinderGeometry args={[0.14, 0.22, 0.24, 16]} />
+        <meshStandardMaterial
+          color="#f7f2e6"
+          emissive="#ffdca8"
+          emissiveIntensity={0.65}
+          roughness={0.9}
+        />
+      </mesh>
+      <pointLight position={[0, 0.36, 0]} color="#ffe0b2" intensity={0.75} distance={4.5} />
+    </group>
+  );
+}
+
 export function InteriorArchitecture() {
   const waterRef = useRef<THREE.Mesh>(null);
   const fireLightRef = useRef<THREE.PointLight>(null);
 
   const limestoneTex = useMemo(() => createCotswoldLimestoneTexture(4, 2), []);
+  const plasterTex = useMemo(() => createLimewashPlasterTexture(4, 2), []);
   const flagstoneTex = useMemo(() => createFlagstoneTexture(6, 6), []);
   const oakTex = useMemo(() => createOakWoodTexture(4, 4), []);
   const marbleTex = useMemo(() => createMarbleTexture(3, 3), []);
+  const rugTex = useMemo(() => createWovenRugTexture(4, 4), []);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -259,14 +315,14 @@ export function InteriorArchitecture() {
         texture={limestoneTex}
       />
 
-      {/* ================= GROUND FLOOR INTERIOR WALLS ================= */}
+      {/* ================= GROUND FLOOR INTERIOR WALLS (WARM LIMEWASH PLASTER) ================= */}
       <WallWithDoorway
         position={[-4.0, 0, 5.2]}
         totalLength={9.6}
         height={3.65}
         doorWidth={2.2}
         axis="z"
-        texture={limestoneTex}
+        texture={plasterTex}
       />
       <WallWithDoorway
         position={[4.0, 0, 5.2]}
@@ -274,50 +330,52 @@ export function InteriorArchitecture() {
         height={3.65}
         doorWidth={2.2}
         axis="z"
-        texture={limestoneTex}
+        texture={plasterTex}
       />
       <WallWithDoorway
         position={[-9.0, 0, 0.2]}
         totalLength={10.0}
         height={3.65}
         doorWidth={2.0}
-        texture={limestoneTex}
+        texture={plasterTex}
       />
       <WallWithDoorway
         position={[9.5, 0, 0.2]}
         totalLength={11.0}
         height={3.65}
         doorWidth={2.4}
-        texture={limestoneTex}
+        texture={plasterTex}
       />
 
       {/* ================= ENTRANCE HALL LUXURY DETAILS ================= */}
       <BrassChandelier position={[0, 5.8, 5.5]} />
       <pointLight position={[0, 6.2, 5.5]} color="#ffe9c7" intensity={2.6} distance={18} />
-      {/* Woven Area Rug */}
+      {/* Woven Jute & Wool Area Rug */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 5.6]} receiveShadow>
         <planeGeometry args={[4.2, 5.0]} />
-        <meshStandardMaterial color="#8e7d67" roughness={0.95} />
+        <meshStandardMaterial map={rugTex} roughness={0.95} />
       </mesh>
-      {/* Hall Console Table */}
+      <PottedPlant position={[-3.2, 0, 9.0]} scale={1.15} />
+      <PottedPlant position={[3.2, 0, 9.0]} scale={1.15} />
+      {/* Hall Console Table & Warm Lamp */}
       <group position={[-3.35, 0, 7.6]}>
         <mesh position={[0, 0.82, 0]} castShadow>
           <boxGeometry args={[0.55, 0.08, 1.8]} />
-          <meshStandardMaterial map={oakTex} roughness={0.45} />
+          <meshStandardMaterial map={oakTex} roughness={0.55} />
         </mesh>
         <mesh position={[0, 0.4, 0.7]} castShadow>
           <boxGeometry args={[0.4, 0.8, 0.08]} />
-          <meshStandardMaterial map={oakTex} roughness={0.45} />
+          <meshStandardMaterial map={oakTex} roughness={0.55} />
         </mesh>
         <mesh position={[0, 0.4, -0.7]} castShadow>
           <boxGeometry args={[0.4, 0.8, 0.08]} />
-          <meshStandardMaterial map={oakTex} roughness={0.45} />
+          <meshStandardMaterial map={oakTex} roughness={0.55} />
         </mesh>
-        {/* Sculptural Ceramic Vase */}
         <mesh position={[0, 1.05, 0]} castShadow>
           <cylinderGeometry args={[0.12, 0.16, 0.38, 14]} />
-          <meshStandardMaterial color="#f7f5ef" roughness={0.35} />
+          <meshStandardMaterial color="#f7f5ef" roughness={0.4} />
         </mesh>
+        <WarmTableLamp position={[0, 0.86, 0.55]} />
       </group>
 
       {/* ================= MAIN OAK STAIRCASE & TURNED BALUSTERS ================= */}
@@ -356,11 +414,20 @@ export function InteriorArchitecture() {
 
       {/* ================= GREAT DRAWING ROOM FURNITURE ================= */}
       <group position={[-9.0, 0, 5.2]}>
+        {/* Exposed 17th-Century Oak Ceiling Beams */}
+        {[-2.8, 0, 2.8].map((bz) => (
+          <mesh key={bz} position={[0, 3.55, bz]} castShadow>
+            <boxGeometry args={[9.4, 0.22, 0.24]} />
+            <meshStandardMaterial map={oakTex} roughness={0.72} />
+          </mesh>
+        ))}
         {/* Woven Wool Rug */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.0, 0.02, 0]} receiveShadow>
           <planeGeometry args={[5.2, 6.0]} />
-          <meshStandardMaterial color="#dcd5c7" roughness={0.95} />
+          <meshStandardMaterial map={rugTex} roughness={0.96} />
         </mesh>
+        <PottedPlant position={[-3.8, 0, 3.6]} scale={1.1} />
+        <WarmTableLamp position={[-2.7, 0.45, -1.9]} />
         {/* Limestone Fireplace + Mantel + Mirror */}
         <mesh position={[-4.5, 1.1, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.7, 2.2, 2.6]} />
@@ -425,6 +492,16 @@ export function InteriorArchitecture() {
           </mesh>
         ))}
 
+        {/* Botanical Dining Centerpiece */}
+        <mesh position={[0, 0.95, 1.4]} castShadow>
+          <cylinderGeometry args={[0.16, 0.12, 0.24, 12]} />
+          <meshStandardMaterial color="#f7f5ef" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 1.15, 1.4]} castShadow>
+          <dodecahedronGeometry args={[0.26, 1]} />
+          <meshStandardMaterial color="#586b49" roughness={0.85} />
+        </mesh>
+        <PottedPlant position={[4.4, 0, 4.0]} scale={1.15} />
         <BrassChandelier position={[0, 3.1, 1.4]} />
         <pointLight position={[0, 3.1, 0]} color="#fff5e4" intensity={1.9} distance={15} />
       </group>
@@ -481,14 +558,14 @@ export function InteriorArchitecture() {
         <pointLight position={[0, 3.1, 0]} color="#d8f2f5" intensity={2.1} distance={14} />
       </group>
 
-      {/* ================= FIRST FLOOR INTERIOR WALLS & SUITES ================= */}
+      {/* ================= FIRST FLOOR INTERIOR WALLS (WARM LIMEWASH PLASTER) ================= */}
       <WallWithDoorway
         position={[-4.0, 3.8, 4.5]}
         totalLength={9.8}
         height={3.5}
         doorWidth={2.0}
         axis="z"
-        texture={limestoneTex}
+        texture={plasterTex}
       />
       <WallWithDoorway
         position={[4.0, 3.8, 3.5]}
@@ -496,14 +573,14 @@ export function InteriorArchitecture() {
         height={3.5}
         doorWidth={2.0}
         axis="z"
-        texture={limestoneTex}
+        texture={plasterTex}
       />
       <WallWithDoorway
         position={[-9.0, 3.8, 0.5]}
         totalLength={10.0}
         height={3.5}
         doorWidth={1.8}
-        texture={limestoneTex}
+        texture={plasterTex}
       />
 
       {/* Principal Valley Suite Four-Poster Bed & Rug */}
@@ -530,6 +607,14 @@ export function InteriorArchitecture() {
           </mesh>
         ))}
         <pointLight position={[1.5, 2.9, 0]} color="#fff3df" intensity={1.6} distance={12} />
+        <WarmTableLamp position={[-0.6, 0.52, -1.55]} />
+        <WarmTableLamp position={[-0.6, 0.52, 1.55]} />
+        {/* Upholstered Bed Foot Bench */}
+        <mesh position={[1.55, 0.26, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.5, 0.44, 1.75]} />
+          <meshStandardMaterial color="#e7e1d5" roughness={0.92} />
+        </mesh>
+        <PottedPlant position={[3.2, 0, 3.4]} scale={1.05} />
       </group>
 
       {/* Principal Copper Bath Ensuite & Marble Vanity */}
@@ -559,33 +644,47 @@ export function InteriorArchitecture() {
         <pointLight position={[0, 2.9, 0]} color="#fff3df" intensity={1.6} distance={13} />
       </group>
 
+      {/* Upper Gallery Overlook Balustrade */}
+      <group position={[0, 3.82, 2.75]}>
+        <mesh position={[0, 0.95, 0]} castShadow>
+          <boxGeometry args={[4.6, 0.1, 0.14]} />
+          <meshStandardMaterial map={oakTex} roughness={0.5} />
+        </mesh>
+        {[-2.0, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0].map((bx) => (
+          <mesh key={bx} position={[bx, 0.48, 0]} castShadow>
+            <cylinderGeometry args={[0.025, 0.03, 0.92, 6]} />
+            <meshStandardMaterial map={oakTex} roughness={0.55} />
+          </mesh>
+        ))}
+      </group>
+
       {/* Framed Real Ashbourne Manor Villa Photographs */}
       <FramedVillaArtwork
-        imageUrl="/Ashbourne Manor villa/Arrival.jpg"
+        imageUrl="/ashbourne-manor/arrival.jpg"
         position={[-3.82, 2.0, 7.6]}
         rotation={[0, Math.PI / 2, 0]}
         size={[2.1, 1.4]}
       />
       <FramedVillaArtwork
-        imageUrl="/Ashbourne Manor villa/Enterance.jpg"
+        imageUrl="/ashbourne-manor/entrance.jpg"
         position={[3.82, 2.0, 7.6]}
         rotation={[0, -Math.PI / 2, 0]}
         size={[2.1, 1.4]}
       />
       <FramedVillaArtwork
-        imageUrl="/Ashbourne Manor villa/Living spaces.jpg"
+        imageUrl="/ashbourne-manor/living-spaces.jpg"
         position={[-13.45, 2.75, 5.2]}
         rotation={[0, Math.PI / 2, 0]}
         size={[2.2, 1.3]}
       />
       <FramedVillaArtwork
-        imageUrl="/Ashbourne Manor villa/Outdoor spaces.jpg"
+        imageUrl="/ashbourne-manor/outdoor-spaces.jpg"
         position={[14.95, 2.1, 5.2]}
         rotation={[0, -Math.PI / 2, 0]}
         size={[2.6, 1.6]}
       />
       <FramedVillaArtwork
-        imageUrl="/Ashbourne Manor villa/Upper floor.jpg"
+        imageUrl="/ashbourne-manor/upper-floor.jpg"
         position={[-13.75, 5.7, 4.8]}
         rotation={[0, Math.PI / 2, 0]}
         size={[2.4, 1.5]}

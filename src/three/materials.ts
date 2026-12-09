@@ -151,3 +151,50 @@ export function createLawnTexture(repeatX = 12, repeatY = 12): THREE.CanvasTextu
     repeatY
   );
 }
+
+export function createLimewashPlasterTexture(repeatX = 3, repeatY = 2): THREE.CanvasTexture {
+  return createCanvasTexture(
+    512,
+    (ctx, s) => {
+      ctx.fillStyle = '#ebe4d6';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 900; i++) {
+        const x = (i * 89) % s;
+        const y = (i * 149) % s;
+        const r = 12 + (i % 24);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(222, 213, 196, 0.22)' : 'rgba(248, 244, 236, 0.25)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    repeatX,
+    repeatY
+  );
+}
+
+export function createWovenRugTexture(repeatX = 4, repeatY = 4): THREE.CanvasTexture {
+  return createCanvasTexture(
+    256,
+    (ctx, s) => {
+      ctx.fillStyle = '#cfc5b4';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = 'rgba(133, 122, 105, 0.18)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < s; y += 6) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(s, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < s; x += 8) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, s);
+        ctx.stroke();
+      }
+    },
+    repeatX,
+    repeatY
+  );
+}

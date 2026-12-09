@@ -57,7 +57,7 @@ export const DESTINATIONS_DATA: DestinationGuide[] = [
     id: 'dest-1',
     region: 'Cotswolds',
     subtitle: 'Honey-Stone Valleys & Walled Estates',
-    villaCount: 5,
+    villaCount: 4,
     description:
       'Rolling limestone pastures, private parkland, and farm-to-table gastronomy within two hours of Mayfair.',
     highlights: ['Burford & Windrush Valley', 'Private polo & equestrian access', 'Artisan estates'],
@@ -68,7 +68,7 @@ export const DESTINATIONS_DATA: DestinationGuide[] = [
     id: 'dest-2',
     region: 'Cornwall',
     subtitle: 'Atlantic Headlands & Sheltered Coves',
-    villaCount: 4,
+    villaCount: 3,
     description:
       'Architectural coastal sanctuaries perched above turquoise tidal inlets on the Roseland and North Cornwall coasts.',
     highlights: ['Private cove access', 'Skippered yacht charters', 'Coastal cliff walks'],
@@ -79,7 +79,7 @@ export const DESTINATIONS_DATA: DestinationGuide[] = [
     id: 'dest-3',
     region: 'Scottish Highlands',
     subtitle: 'Glens, Lochs & Sporting Lodges',
-    villaCount: 4,
+    villaCount: 3,
     description:
       'Vast, cinematic wilderness paired with warm architectural lodges, private jetties, and helipad arrivals.',
     highlights: ['Loch Tay & Perthshire', 'Private ghillie & foraging', 'Whisky library evenings'],

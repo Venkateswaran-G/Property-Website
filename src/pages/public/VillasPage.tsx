@@ -17,6 +17,7 @@ const REGIONS: Array<UKRegion | 'All'> = [
   'Scottish Highlands',
   'Lake District',
   'Surrey Hills',
+  'Northumberland',
   'London',
 ];
 
@@ -192,22 +193,7 @@ export function VillasPage() {
         canonicalPath={ROUTES.villas}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            Private Portfolio
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            The AUREVA Collection
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#343832]">
-            Eighteen architectural estates, coastal sanctuaries, and highland lodges across the
-            United Kingdom—each inspected and stewarded by our Mayfair team.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E3DA] pb-4">
           <p className="text-sm text-[#343832]">
             Showing <strong className="font-medium text-[#171916]">{villas.length}</strong>{' '}
@@ -242,8 +228,8 @@ export function VillasPage() {
           </div>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-12">
-          <aside className="hidden lg:col-span-3 lg:block">
+        <div className="grid items-start gap-10 lg:grid-cols-12">
+          <aside className="hidden lg:sticky lg:top-28 lg:col-span-3 lg:block lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
             <div className="border border-[#E7E3DA] bg-[#FFFFFF] p-6">{filterPanelContent}</div>
           </aside>
 

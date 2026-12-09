@@ -2,6 +2,7 @@ export const ROUTES = {
   home: '/',
   villas: '/villas',
   villaDetail: (slug = ':slug') => `/villas/${slug}`,
+  villaExplore: (slug = ':slug') => `/villas/${slug}/explore`,
   experiences: '/experiences',
   destinations: '/destinations',
   journal: '/journal',
