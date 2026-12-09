@@ -1,0 +1,313 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Bath,
+  BedDouble,
+  Check,
+  Clock,
+  Compass,
+  MapPin,
+  Shield,
+  Star,
+  Users,
+} from 'lucide-react';
+import { ROUTES } from '@/constants/routes';
+import { useVillaBySlug, useVillas } from '@/features/properties/useVillas';
+import { formatCurrencyGbp } from '@/utils/format';
+import { PageHead } from '@/components/common/PageHead';
+import { LuxuryImage } from '@/components/common/LuxuryImage';
+import { StickyBookingPanel } from '@/components/property/StickyBookingPanel';
+import { VillaCard } from '@/components/property/VillaCard';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { WalkthroughPlayer } from '@/components/walkthrough/WalkthroughPlayer';
+import { ASHBOURNE_MANOR_WALKTHROUGH } from '@/data/walkthroughs';
+
+export function VillaDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: villa, isLoading } = useVillaBySlug(slug);
+  const { villas } = useVillas();
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="h-[50vh] animate-pulse bg-[#E7E3DA]" />
+      </div>
+    );
+  }
+
+  if (!villa) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-24">
+        <EmptyState
+          title="Residence Not Found"
+          description="The requested villa may have been moved or is undergoing private seasonal curation."
+          action={
+            <Link
+              to={ROUTES.villas}
+              className="bg-[#171916] px-6 py-3 text-xs font-medium tracking-[0.12em] uppercase text-[#F7F5EF]"
+            >
+              Return to Collection
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const similarVillas = villas.filter((v) => v.id !== villa.id).slice(0, 2);
+
+  return (
+    <>
+      <PageHead
+        title={`${villa.name} — ${villa.region} | AUREVA`}
+        description={villa.shortDescription}
+        canonicalPath={ROUTES.villaDetail(villa.slug)}
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <Link
+          to={ROUTES.villas}
+          className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.12em] uppercase text-[#343832] hover:text-[#171916]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to Collection
+        </Link>
+
+        {/* Title & Key Metadata */}
+        <div className="mt-6 flex flex-col justify-between gap-6 border-b border-[#E7E3DA] pb-8 lg:flex-row lg:items-end">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="charcoal">{villa.region}</Badge>
+              <Badge tone="stone">{villa.propertyType}</Badge>
+            </div>
+            <h1 className="mt-3 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
+              {villa.name}
+            </h1>
+            <p className="mt-2 flex items-center gap-2 text-sm text-[#343832]">
+              <MapPin className="h-4 w-4 text-[#C6A46A]" aria-hidden="true" />
+              {villa.location} ·{' '}
+              <span className="inline-flex items-center gap-1">
+                <Star className="h-3.5 w-3.5 fill-[#C6A46A] text-[#C6A46A]" aria-hidden="true" />
+                {villa.rating.toFixed(2)} ({villa.reviewCount} reviews)
+              </span>
+            </p>
+          </div>
+
+          {villa.hasWalkthrough && villa.id === ASHBOURNE_MANOR_WALKTHROUGH.propertyId && (
+            <Button variant="gold" onClick={() => setWalkthroughOpen(true)}>
+              <Compass className="h-4 w-4" aria-hidden="true" />
+              Launch Interactive Walkthrough
+            </Button>
+          )}
+        </div>
+
+        {/* Cinematic Gallery */}
+        <div className="mt-8 grid gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <LuxuryImage
+              src={villa.gallery[0] ?? villa.heroImage}
+              alt={`${villa.name} exterior`}
+              aspectClassName="aspect-[16/10]"
+              eager
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+            {villa.gallery.slice(1, 3).map((img, i) => (
+              <LuxuryImage
+                key={img}
+                src={img}
+                alt={`${villa.name} interior view ${i + 1}`}
+                aspectClassName="aspect-[16/10]"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Main Content + Sticky Booking Panel */}
+        <div className="mt-12 grid gap-12 lg:grid-cols-12">
+          <div className="space-y-12 lg:col-span-8">
+            {/* Capacity Bar */}
+            <div className="grid grid-cols-3 gap-4 border-y border-[#E7E3DA] py-6">
+              <div className="flex items-center gap-3">
+                <Users className="h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.1em] text-[#858B78]">Guests</p>
+                  <p className="font-medium text-[#171916]">Up to {villa.maxGuests}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <BedDouble className="h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.1em] text-[#858B78]">Bedrooms</p>
+                  <p className="font-medium text-[#171916]">{villa.bedrooms} Suites</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Bath className="h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.1em] text-[#858B78]">Bathrooms</p>
+                  <p className="font-medium text-[#171916]">{villa.bathrooms} Baths</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Overview */}
+            <section>
+              <h2 className="font-editorial text-3xl text-[#171916]">The Residence</h2>
+              <p className="mt-4 text-base leading-relaxed text-[#343832]">{villa.tagline}</p>
+              <p className="mt-4 text-base leading-relaxed text-[#343832]">
+                {villa.fullDescription}
+              </p>
+
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {villa.highlights.map((highlight) => (
+                  <li key={highlight} className="flex items-start gap-2.5 text-sm text-[#171916]">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A46A]" aria-hidden="true" />
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Amenities */}
+            <section className="border-t border-[#E7E3DA] pt-10">
+              <h2 className="font-editorial text-3xl text-[#171916]">Key Amenities</h2>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {villa.amenities.map((amenity) => (
+                  <span
+                    key={amenity}
+                    className="border border-[#E7E3DA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium tracking-[0.06em] uppercase text-[#171916]"
+                  >
+                    {amenity}
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* Rooms & Floors */}
+            <section className="border-t border-[#E7E3DA] pt-10">
+              <h2 className="font-editorial text-3xl text-[#171916]">Rooms &amp; Floors</h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {villa.rooms.map((room) => (
+                  <div key={room.id} className="border border-[#E7E3DA] bg-[#FFFFFF] p-5">
+                    <p className="text-[11px] font-medium tracking-[0.12em] uppercase text-[#858B78]">
+                      {room.floor}
+                    </p>
+                    <h3 className="mt-1 font-editorial text-xl text-[#171916]">{room.name}</h3>
+                    <p className="mt-2 text-sm text-[#343832]">{room.description}</p>
+                    {room.bedConfiguration && (
+                      <p className="mt-2 text-xs font-medium text-[#C6A46A]">
+                        {room.bedConfiguration}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Policies, Check-in, Accessibility & Nearby */}
+            <section className="grid gap-8 border-t border-[#E7E3DA] pt-10 sm:grid-cols-2">
+              <div>
+                <h3 className="flex items-center gap-2 font-editorial text-2xl text-[#171916]">
+                  <Clock className="h-4 w-4 text-[#C6A46A]" aria-hidden="true" />
+                  Arrival &amp; House Rules
+                </h3>
+                <p className="mt-3 text-sm text-[#343832]">
+                  Check-in from <strong>{villa.checkInTime}</strong> · Check-out by{' '}
+                  <strong>{villa.checkOutTime}</strong>
+                </p>
+                <ul className="mt-3 space-y-1.5 text-sm text-[#343832]">
+                  {villa.houseRules.map((rule) => (
+                    <li key={rule}>• {rule}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="flex items-center gap-2 font-editorial text-2xl text-[#171916]">
+                  <Shield className="h-4 w-4 text-[#C6A46A]" aria-hidden="true" />
+                  Policies &amp; Accessibility
+                </h3>
+                <p className="mt-3 text-sm text-[#343832]">{villa.cancellationPolicy}</p>
+                <p className="mt-3 text-sm text-[#343832]">{villa.accessibilityNotes}</p>
+              </div>
+            </section>
+
+            {/* Nearby */}
+            <section className="border-t border-[#E7E3DA] pt-10">
+              <h2 className="font-editorial text-3xl text-[#171916]">Nearby</h2>
+              <ul className="mt-4 grid gap-2 text-sm text-[#343832] sm:grid-cols-2">
+                {villa.nearbyAttractions.map((place) => (
+                  <li key={place}>• {place}</li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Guest Reviews */}
+            {villa.reviews.length > 0 && (
+              <section className="border-t border-[#E7E3DA] pt-10">
+                <h2 className="font-editorial text-3xl text-[#171916]">Guest Impressions</h2>
+                <div className="mt-6 space-y-4">
+                  {villa.reviews.map((rev) => (
+                    <div key={rev.id} className="border border-[#E7E3DA] bg-[#FFFFFF] p-6">
+                      <p className="font-editorial text-xl text-[#171916]">“{rev.title}”</p>
+                      <p className="mt-2 text-sm text-[#343832]">{rev.comment}</p>
+                      <p className="mt-4 text-xs uppercase tracking-[0.1em] text-[#858B78]">
+                        {rev.guestName} · {rev.location} · {rev.stayDate}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div className="lg:col-span-4">
+            <StickyBookingPanel villa={villa} />
+          </div>
+        </div>
+
+        {/* Similar Properties */}
+        {similarVillas.length > 0 && (
+          <section className="mt-20 border-t border-[#E7E3DA] pt-16">
+            <h2 className="font-editorial text-3xl text-[#171916]">Similar Residences</h2>
+            <div className="mt-8 grid gap-8 md:grid-cols-2">
+              {similarVillas.map((v) => (
+                <VillaCard key={v.id} villa={v} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="fixed right-0 bottom-0 left-0 z-30 flex items-center justify-between border-t border-[#E7E3DA] bg-[#FFFFFF] px-4 py-3 shadow-lg lg:hidden">
+        <div>
+          <p className="font-editorial text-xl text-[#171916]">
+            {formatCurrencyGbp(villa.nightlyRateGbp)}
+            <span className="font-sans text-xs text-[#858B78]"> / night</span>
+          </p>
+          <p className="text-[11px] text-[#858B78]">Min. {villa.minimumNights} nights</p>
+        </div>
+        <a
+          href="#booking-checkin"
+          className="bg-[#171916] px-5 py-2.5 text-xs font-medium tracking-[0.12em] uppercase text-[#F7F5EF]"
+        >
+          Request Stay
+        </a>
+      </div>
+
+      {villa.hasWalkthrough && villa.id === ASHBOURNE_MANOR_WALKTHROUGH.propertyId && (
+        <WalkthroughPlayer
+          graph={ASHBOURNE_MANOR_WALKTHROUGH}
+          isOpen={walkthroughOpen}
+          onClose={() => setWalkthroughOpen(false)}
+        />
+      )}
+    </>
+  );
+}
