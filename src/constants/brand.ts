@@ -10,11 +10,11 @@ export const BRAND = {
 } as const;
 
 export const COLORS = {
-  charcoal: '#171916',
-  ivory: '#F7F5EF',
-  gold: '#C6A46A',
-  stone: '#E7E3DA',
-  sage: '#858B78',
-  slate: '#343832',
+  espresso: '#241B13',
+  mocha: '#5B4632',
+  champagne: '#F4D9A0',
+  amber: '#C8792C',
+  ivory: '#FAF6EE',
+  stone: '#EAE0D0',
   white: '#FFFFFF',
 } as const;

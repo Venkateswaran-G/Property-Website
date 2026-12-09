@@ -4,6 +4,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import type { Villa } from '@/types/property';
 import { formatCurrencyGbp } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
+import { DateInput } from '@/components/ui/DateInput';
 
 export interface StickyBookingPanelProps {
   villa: Villa;
@@ -18,7 +19,8 @@ export function StickyBookingPanel({
 }: StickyBookingPanelProps) {
   const [checkIn, setCheckIn] = useState(initialCheckIn);
   const [checkOut, setCheckOut] = useState(initialCheckOut);
-  const [guests, setGuests] = useState(Math.min(4, villa.maxGuests));
+  const [adults, setAdults] = useState(0);
+  const [children, setChildren] = useState(0);
   const [specialRequests, setSpecialRequests] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -37,6 +39,10 @@ export function StickyBookingPanel({
     setValidationError(null);
     if (!checkIn || !checkOut) {
       setValidationError('Please select both arrival and departure dates.');
+      return;
+    }
+    if (adults < 1) {
+      setValidationError('Please select the number of adults.');
       return;
     }
     if (nights < villa.minimumNights) {
@@ -88,14 +94,13 @@ export function StickyBookingPanel({
                 htmlFor="booking-checkin"
                 className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#343832]"
               >
-                Arrival
+                Check In
               </label>
-              <input
+              <DateInput
                 id="booking-checkin"
-                type="date"
                 value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full border border-[#E7E3DA] bg-[#F7F5EF]/40 px-3 py-2 text-sm text-[#171916]"
+                onChange={setCheckIn}
+                className="bg-[#FAF6EE]/40 py-2"
               />
             </div>
             <div>
@@ -103,39 +108,73 @@ export function StickyBookingPanel({
                 htmlFor="booking-checkout"
                 className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#343832]"
               >
-                Departure
+                Check Out
               </label>
-              <input
+              <DateInput
                 id="booking-checkout"
-                type="date"
                 value={checkOut}
                 min={checkIn || undefined}
-                onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full border border-[#E7E3DA] bg-[#F7F5EF]/40 px-3 py-2 text-sm text-[#171916]"
+                onChange={setCheckOut}
+                className="bg-[#FAF6EE]/40 py-2"
               />
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="booking-guests"
-              className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#343832]"
-            >
-              Guests (Max {villa.maxGuests})
-            </label>
-            <select
-              id="booking-guests"
-              value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
-              className="w-full border border-[#E7E3DA] bg-[#F7F5EF]/40 px-3 py-2 text-sm text-[#171916]"
-            >
-              {Array.from({ length: villa.maxGuests }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? 'Guest' : 'Guests'}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="booking-adults"
+                className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#5B4632]"
+              >
+                Adults
+              </label>
+              <select
+                id="booking-adults"
+                value={adults}
+                onChange={(e) => {
+                  const nextAdults = Number(e.target.value);
+                  setAdults(nextAdults);
+                  if (nextAdults + children > villa.maxGuests) {
+                    setChildren(Math.max(0, villa.maxGuests - nextAdults));
+                  }
+                }}
+                className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/40 px-3 py-2 text-sm text-[#241B13]"
+              >
+                <option value={0}>Select Adults</option>
+                {Array.from({ length: villa.maxGuests }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'Adult' : 'Adults'}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="booking-children"
+                className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#5B4632]"
+              >
+                Children
+              </label>
+              <select
+                id="booking-children"
+                value={children}
+                onChange={(e) => setChildren(Number(e.target.value))}
+                className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/40 px-3 py-2 text-sm text-[#241B13]"
+              >
+                {Array.from(
+                  { length: Math.max(1, villa.maxGuests - adults + 1) },
+                  (_, i) => i
+                ).map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'Child' : 'Children'}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+          <p className="text-[11px] text-[#5B4632]">
+            Party size: {adults + children} of max {villa.maxGuests}
+          </p>
 
           <div>
             <label

@@ -13,25 +13,13 @@ export function ExperiencesPage() {
         canonicalPath={ROUTES.experiences}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            Bespoke Concierge
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            Curated Experiences
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#343832]">
-            Every AUREVA stay is accompanied by discreet access to Britain’s finest private chefs,
-            skippers, estate guides, and holistic practitioners.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2">
           {CURATED_EXPERIENCES.map((exp) => (
-            <article key={exp.id} className="border border-[#E7E3DA] bg-[#FFFFFF]">
+            <article
+              key={exp.id}
+              className="group overflow-hidden rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] shadow-[0_10px_30px_-10px_rgba(36,27,19,0.12)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#5B4632] hover:shadow-[0_22px_45px_-12px_rgba(36,27,19,0.22)]"
+            >
               <LuxuryImage src={exp.image} alt={exp.title} aspectClassName="aspect-[16/10]" />
               <div className="p-8">
                 <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#858B78]">

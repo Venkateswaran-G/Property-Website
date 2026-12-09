@@ -4,22 +4,19 @@ import {
   BedDouble,
   Check,
   Clock,
-  Compass,
   MapPin,
   Shield,
-  Star,
   Users,
 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useVillaBySlug, useVillas } from '@/features/properties/useVillas';
 import { formatCurrencyGbp } from '@/utils/format';
 import { PageHead } from '@/components/common/PageHead';
-import { LuxuryImage } from '@/components/common/LuxuryImage';
 import { StickyBookingPanel } from '@/components/property/StickyBookingPanel';
 import { VillaCard } from '@/components/property/VillaCard';
+import { VillaShowcaseVideo } from '@/components/property/VillaShowcaseVideo';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ASHBOURNE_MANOR_WALKTHROUGH } from '@/data/walkthroughs';
 
 export function VillaDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -76,62 +73,14 @@ export function VillaDetailPage() {
             </h1>
             <p className="mt-2 flex items-center gap-2 text-sm text-[#343832]">
               <MapPin className="h-4 w-4 text-[#C6A46A]" aria-hidden="true" />
-              {villa.location} ·{' '}
-              <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-[#C6A46A] text-[#C6A46A]" aria-hidden="true" />
-                {villa.rating.toFixed(2)} ({villa.reviewCount} reviews)
-              </span>
+              {villa.location}
             </p>
           </div>
-
-          {villa.hasWalkthrough && villa.id === ASHBOURNE_MANOR_WALKTHROUGH.propertyId && (
-            <Link
-              to={ROUTES.villaExplore(villa.slug)}
-              className="inline-flex items-center gap-2 bg-[#C6A46A] px-6 py-3.5 text-xs font-medium tracking-[0.12em] uppercase text-[#171916] transition-colors hover:bg-[#b89558]"
-            >
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              Explore in Real-Time 3D
-            </Link>
-          )}
         </div>
 
-        {/* Cinematic Space-by-Space Gallery (Exterior, Living, Kitchen, Bedroom, Bathroom) */}
-        <div className="mt-8 grid gap-3 lg:grid-cols-12">
-          <div className="relative lg:col-span-6">
-            <LuxuryImage
-              src={villa.gallery[0] ?? villa.heroImage}
-              alt={`${villa.name} exterior`}
-              aspectClassName="aspect-[4/3] lg:h-full"
-              eager
-            />
-            <span className="absolute bottom-3 left-3 bg-[#171916]/80 px-3 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-[#F7F5EF]">
-              Exterior &amp; Grounds
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:col-span-6">
-            {(
-              [
-                { idx: 1, label: 'Living Room' },
-                { idx: 2, label: 'Kitchen & Dining' },
-                { idx: 3, label: 'Bedroom Suite' },
-                { idx: 4, label: 'Bathroom' },
-              ] as const
-            ).map(({ idx, label }) => {
-              const img = villa.gallery[idx] ?? villa.heroImage;
-              return (
-                <div key={label} className="relative">
-                  <LuxuryImage
-                    src={img}
-                    alt={`${villa.name} ${label}`}
-                    aspectClassName="aspect-[4/3]"
-                  />
-                  <span className="absolute bottom-2.5 left-2.5 bg-[#171916]/80 px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] uppercase text-[#F7F5EF]">
-                    {label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+        {/* Cinematic Space-by-Space Animated Villa Film */}
+        <div className="mt-8">
+          <VillaShowcaseVideo villaName={villa.name} images={villa.gallery} />
         </div>
 
         {/* Main Content + Sticky Booking Panel */}
@@ -179,6 +128,81 @@ export function VillaDetailPage() {
                 ))}
               </ul>
             </section>
+
+            {/* Interior Mood Board & Palette */}
+            {villa.moodBoard && (
+              <section className="border-t border-[#E7E3DA] pt-10">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+                      {villa.moodBoard.unit} · {villa.moodBoard.country} · {villa.moodBoard.style}
+                    </p>
+                    <h2 className="mt-1 font-editorial text-3xl text-[#171916]">
+                      {villa.moodBoard.title}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {villa.moodBoard.keywords.map((kw) => (
+                      <span
+                        key={kw}
+                        className="border border-[#EAE0D0] bg-[#FAF6EE] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
+                      >
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-[#5B4632]">
+                  {villa.moodBoard.subtitle}
+                </p>
+
+                {/* Colour Palette Swatches */}
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  {villa.moodBoard.palette.map((swatch) => (
+                    <div
+                      key={swatch.name}
+                      className="border border-[#E7E3DA] bg-[#FFFFFF] p-2.5"
+                    >
+                      <div
+                        className="h-12 w-full border border-[#E7E3DA]/60"
+                        style={{ backgroundColor: swatch.hex }}
+                        aria-hidden="true"
+                      />
+                      <p className="mt-2 text-xs font-medium text-[#171916]">{swatch.name}</p>
+                      <p className="text-[11px] uppercase tracking-wider text-[#5B4632]">
+                        {swatch.hex}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Materials & Design Notes */}
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div className="border border-[#E7E3DA] bg-[#FAF6EE] p-4">
+                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
+                      Living &amp; Bedroom Styling
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                      {villa.moodBoard.designNotes.livingSpace}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                      {villa.moodBoard.designNotes.bedroom}
+                    </p>
+                  </div>
+                  <div className="border border-[#E7E3DA] bg-[#FAF6EE] p-4">
+                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
+                      Materials &amp; Guest Welcome
+                    </p>
+                    <p className="mt-2 text-xs font-medium tracking-wide text-[#171916]">
+                      {villa.moodBoard.materials.join(' · ')}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                      {villa.moodBoard.designNotes.guestWelcome}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Amenities */}
             <section className="border-t border-[#E7E3DA] pt-10">

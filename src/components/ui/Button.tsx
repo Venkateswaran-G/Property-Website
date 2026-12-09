@@ -13,15 +13,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#171916] text-[#F7F5EF] hover:bg-[#343832] border border-[#171916] disabled:opacity-50',
+    'bg-[#5B4632] text-[#FAF6EE] hover:bg-[#C8792C] hover:text-[#241B13] border border-[#5B4632] hover:border-[#C8792C] disabled:opacity-50',
   secondary:
-    'bg-[#E7E3DA] text-[#171916] hover:bg-[#dad4c8] border border-[#E7E3DA] disabled:opacity-50',
+    'bg-[#EAE0D0] text-[#241B13] hover:bg-[#ddd0bc] border border-[#EAE0D0] disabled:opacity-50',
   outline:
-    'bg-transparent text-[#171916] border border-[#171916]/30 hover:border-[#171916] hover:bg-[#171916]/5 disabled:opacity-50',
+    'bg-transparent text-[#241B13] border border-[#5B4632]/40 hover:border-[#5B4632] hover:bg-[#5B4632]/8 disabled:opacity-50',
   ghost:
-    'bg-transparent text-[#171916] hover:bg-[#171916]/5 border border-transparent disabled:opacity-50',
+    'bg-transparent text-[#241B13] hover:bg-[#5B4632]/8 border border-transparent disabled:opacity-50',
   gold:
-    'bg-[#C6A46A] text-[#171916] hover:bg-[#b89558] border border-[#C6A46A] font-medium disabled:opacity-50',
+    'bg-[#F4D9A0] text-[#241B13] hover:bg-[#C8792C] hover:text-[#FAF6EE] border border-[#F4D9A0] hover:border-[#C8792C] font-medium disabled:opacity-50',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

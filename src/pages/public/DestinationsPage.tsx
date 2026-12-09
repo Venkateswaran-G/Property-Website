@@ -14,22 +14,7 @@ export function DestinationsPage() {
         canonicalPath={ROUTES.destinations}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            United Kingdom
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            Destinations
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#343832]">
-            From honey-limestone valleys in Oxfordshire to cantilevered Atlantic headlands, discover
-            where our eighteen residences belong.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
         {DESTINATIONS_DATA.map((dest) => (
           <article
             key={dest.id}

@@ -18,6 +18,7 @@ const REGIONS: Array<UKRegion | 'All'> = [
   'Lake District',
   'Surrey Hills',
   'Northumberland',
+  'Leicestershire',
   'London',
 ];
 
@@ -39,11 +40,16 @@ export function VillasPage() {
     (searchParams.get('region') as UKRegion | null) ?? 'All'
   );
   const [propertyType, setPropertyType] = useState<PropertyType | 'All'>('All');
-  const [minGuests, setMinGuests] = useState<number>(
-    Number(searchParams.get('guests')) || 0
+  const [adults, setAdults] = useState<number>(
+    Number(searchParams.get('adults')) || 0
+  );
+  const [children, setChildren] = useState<number>(
+    Number(searchParams.get('children')) || 0
   );
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<VillaFilterParams['sortBy']>('featured');
+
+  const minGuests = adults + children || Number(searchParams.get('guests')) || 0;
 
   const filters: VillaFilterParams = useMemo(
     () => ({
@@ -69,7 +75,8 @@ export function VillasPage() {
     setSearch('');
     setRegion('All');
     setPropertyType('All');
-    setMinGuests(0);
+    setAdults(0);
+    setChildren(0);
     setSelectedAmenities([]);
     setSortBy('featured');
   };
@@ -135,26 +142,49 @@ export function VillasPage() {
         </select>
       </div>
 
-      <div>
-        <label
-          htmlFor="filter-guests"
-          className="mb-1.5 block text-[11px] font-medium tracking-[0.12em] uppercase text-[#343832]"
-        >
-          Minimum Guests
-        </label>
-        <select
-          id="filter-guests"
-          value={minGuests}
-          onChange={(e) => setMinGuests(Number(e.target.value))}
-          className="w-full border border-[#E7E3DA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171916]"
-        >
-          <option value={0}>Any capacity</option>
-          {[4, 6, 8, 10, 12, 14].map((count) => (
-            <option key={count} value={count}>
-              {count}+ Guests
-            </option>
-          ))}
-        </select>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label
+            htmlFor="filter-adults"
+            className="mb-1.5 block text-[11px] font-medium tracking-[0.12em] uppercase text-[#343832]"
+          >
+            Adults
+          </label>
+          <select
+            id="filter-adults"
+            value={adults}
+            onChange={(e) => setAdults(Number(e.target.value))}
+            className="w-full border border-[#E7E3DA] bg-[#FFFFFF] px-2.5 py-2 text-sm text-[#171916]"
+          >
+            <option value={0}>Any</option>
+            {[1, 2, 4, 6, 8, 10, 12, 14].map((count) => (
+              <option key={count} value={count}>
+                {count}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label
+            htmlFor="filter-children"
+            className="mb-1.5 block text-[11px] font-medium tracking-[0.12em] uppercase text-[#343832]"
+          >
+            Children
+          </label>
+          <select
+            id="filter-children"
+            value={children}
+            onChange={(e) => setChildren(Number(e.target.value))}
+            className="w-full border border-[#E7E3DA] bg-[#FFFFFF] px-2.5 py-2 text-sm text-[#171916]"
+          >
+            <option value={0}>0</option>
+            {[1, 2, 3, 4, 5, 6].map((count) => (
+              <option key={count} value={count}>
+                {count}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div>

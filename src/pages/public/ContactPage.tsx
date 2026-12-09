@@ -43,18 +43,7 @@ export function ContactPage() {
         canonicalPath={ROUTES.contact}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            Mayfair Desk
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            Private Concierge
-          </h1>
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <section className="mx-auto grid max-w-7xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
         <div className="space-y-6 lg:col-span-5">
           <h2 className="font-editorial text-3xl text-[#171916]">Direct Enquiries</h2>
           <p className="text-sm leading-relaxed text-[#343832]">

@@ -168,16 +168,16 @@ export function ManorHud() {
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between text-[#F7F5EF]">
       {/* ================= TOP NAVIGATION BAR ================= */}
-      <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#FFFFFF]/10 bg-[#171916]/65 px-4 py-3.5 backdrop-blur-md sm:px-8">
+      <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#F4D9A0]/20 bg-[#241B13]/80 px-4 py-3.5 backdrop-blur-md sm:px-8">
         <button
           type="button"
           onClick={() => setActiveModal('none')}
           className="text-left cursor-pointer"
         >
-          <span className="font-editorial text-xl tracking-[0.2em] uppercase text-[#F7F5EF] sm:text-2xl">
+          <span className="font-editorial text-xl tracking-[0.2em] uppercase text-[#F4D9A0] sm:text-2xl">
             Ashbourne Manor
           </span>
-          <span className="block text-[9px] tracking-[0.22em] uppercase text-[#C6A46A]">
+          <span className="block text-[9px] tracking-[0.22em] uppercase text-[#C8792C]">
             Cotswolds · Private Estate
           </span>
         </button>
@@ -208,7 +208,7 @@ export function ManorHud() {
           <button
             type="button"
             onClick={() => setActiveModal('booking')}
-            className="bg-[#C6A46A] px-4 py-2 text-[11px] font-medium tracking-[0.14em] uppercase text-[#171916] hover:bg-[#b89558] transition-colors cursor-pointer"
+            className="bg-[#C8792C] px-4 py-2 text-[11px] font-medium tracking-[0.14em] uppercase text-[#FAF6EE] hover:bg-[#F4D9A0] hover:text-[#241B13] transition-colors cursor-pointer"
           >
             Book Your Stay
           </button>
@@ -249,24 +249,24 @@ export function ManorHud() {
             <p className="text-xs font-medium tracking-[0.24em] uppercase text-[#C6A46A]">
               Burford, Oxfordshire · Grade II Cotswold Estate
             </p>
-            <h1 className="mt-4 font-editorial text-4xl leading-tight font-normal text-[#F7F5EF] drop-shadow-md sm:text-6xl">
+            <h1 className="mt-4 font-editorial text-4xl leading-tight font-normal text-[#F4D9A0] drop-shadow-md sm:text-6xl">
               Welcome to Ashbourne Manor
             </h1>
-            <p className="mt-4 text-base text-[#F7F5EF]/90 drop-shadow sm:text-lg">
+            <p className="mt-4 text-base text-[#FAF6EE]/95 drop-shadow sm:text-lg">
               Discover every space. Experience exceptional living.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <button
                 type="button"
                 onClick={enterManor}
-                className="bg-[#C6A46A] px-8 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#171916] shadow-lg transition-colors hover:bg-[#b89558] cursor-pointer"
+                className="bg-[#C8792C] px-8 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#FAF6EE] shadow-lg transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13] cursor-pointer"
               >
                 ENTER THE MANOR
               </button>
               <button
                 type="button"
                 onClick={() => setMode('guided')}
-                className="border border-[#F7F5EF]/45 bg-[#171916]/45 px-7 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#F7F5EF] backdrop-blur-md transition-colors hover:border-[#C6A46A] hover:text-[#C6A46A] cursor-pointer"
+                className="border border-[#F4D9A0]/55 bg-[#241B13]/60 px-7 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#F4D9A0] backdrop-blur-md transition-colors hover:bg-[#5B4632] cursor-pointer"
               >
                 Guided Tour
               </button>

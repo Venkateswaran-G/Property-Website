@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-charcoal: #171916;
-  --color-ivory: #F7F5EF;
-  --color-gold: #C6A46A;
-  --color-stone: #E7E3DA;
-  --color-sage: #858B78;
-  --color-slate: #343832;
+  --color-espresso: #241B13;
+  --color-mocha: #5B4632;
+  --color-champagne: #F4D9A0;
+  --color-amber: #C8792C;
+  --color-ivory: #FAF6EE;
+  --color-stone: #EAE0D0;
   --color-white: #FFFFFF;
 
   --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -17,7 +17,7 @@
   html {
     font-family: var(--font-sans);
     background-color: var(--color-ivory);
-    color: var(--color-charcoal);
+    color: var(--color-espresso);
     scroll-behavior: smooth;
   }
 
@@ -29,9 +29,8 @@
     font-family: var(--font-serif);
   }
 
-  /* Accessible focus ring across all interactive elements */
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--color-amber);
     outline-offset: 2px;
   }
 }

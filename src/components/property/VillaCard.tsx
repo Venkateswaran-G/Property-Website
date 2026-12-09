@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BedDouble, Bath, Users, Compass } from 'lucide-react';
+import { ArrowUpRight, BedDouble, Bath, Users } from 'lucide-react';
 import type { Villa } from '@/types/property';
 import { ROUTES } from '@/constants/routes';
 import { formatCurrencyGbp } from '@/utils/format';
@@ -12,7 +12,7 @@ export interface VillaCardProps {
 
 export function VillaCard({ villa }: VillaCardProps) {
   return (
-    <article className="group flex flex-col border border-[#E7E3DA] bg-[#FFFFFF] transition-colors duration-300 hover:border-[#171916]/40">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] shadow-[0_10px_30px_-10px_rgba(36,27,19,0.12)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#5B4632] hover:shadow-[0_22px_45px_-12px_rgba(36,27,19,0.22)]">
       <Link to={ROUTES.villaDetail(villa.slug)} className="relative block overflow-hidden">
         <LuxuryImage
           src={villa.heroImage}
@@ -22,11 +22,8 @@ export function VillaCard({ villa }: VillaCardProps) {
         />
         <div className="absolute top-4 left-4 flex flex-wrap gap-2">
           <Badge tone="charcoal">{villa.region}</Badge>
-          {villa.hasWalkthrough && (
-            <Badge tone="gold" className="gap-1">
-              <Compass className="h-3 w-3" aria-hidden="true" />
-              360° Walkthrough
-            </Badge>
+          {villa.moodBoard && (
+            <Badge tone="gold">{villa.moodBoard.country} · {villa.moodBoard.style}</Badge>
           )}
         </div>
       </Link>
@@ -34,42 +31,42 @@ export function VillaCard({ villa }: VillaCardProps) {
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#858B78]">
+            <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
               {villa.location} · {villa.propertyType}
             </p>
-            <h3 className="mt-1.5 font-editorial text-2xl font-normal text-[#171916]">
+            <h3 className="mt-1.5 font-editorial text-2xl font-normal text-[#241B13]">
               <Link
                 to={ROUTES.villaDetail(villa.slug)}
-                className="hover:text-[#C6A46A] transition-colors"
+                className="hover:text-[#C8792C] transition-colors"
               >
                 {villa.name}
               </Link>
             </h3>
           </div>
           <div className="text-right">
-            <p className="text-xs text-[#858B78]">From</p>
-            <p className="font-editorial text-xl text-[#171916]">
+            <p className="text-xs text-[#5B4632]">From</p>
+            <p className="font-editorial text-xl text-[#241B13]">
               {formatCurrencyGbp(villa.nightlyRateGbp)}
-              <span className="font-sans text-xs text-[#858B78]"> / night</span>
+              <span className="font-sans text-xs text-[#5B4632]"> / night</span>
             </p>
           </div>
         </div>
 
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#343832]">
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#5B4632]">
           {villa.shortDescription}
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#E7E3DA] pt-4 text-xs text-[#343832]">
+        <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#EAE0D0] pt-4 text-xs text-[#5B4632]">
           <span className="inline-flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#858B78]" aria-hidden="true" />
+            <Users className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
             Up to {villa.maxGuests} guests
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <BedDouble className="h-3.5 w-3.5 text-[#858B78]" aria-hidden="true" />
+            <BedDouble className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
             {villa.bedrooms} bedrooms
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Bath className="h-3.5 w-3.5 text-[#858B78]" aria-hidden="true" />
+            <Bath className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
             {villa.bathrooms} baths
           </span>
         </div>
@@ -77,7 +74,7 @@ export function VillaCard({ villa }: VillaCardProps) {
         <div className="mt-6 pt-1">
           <Link
             to={ROUTES.villaDetail(villa.slug)}
-            className="inline-flex w-full items-center justify-between border border-[#171916]/25 px-4 py-3 text-xs font-medium tracking-[0.12em] uppercase text-[#171916] transition-colors hover:border-[#171916] hover:bg-[#171916] hover:text-[#F7F5EF]"
+            className="inline-flex w-full items-center justify-between border border-[#5B4632]/40 px-4 py-3 text-xs font-medium tracking-[0.12em] uppercase text-[#241B13] transition-colors hover:border-[#5B4632] hover:bg-[#5B4632] hover:text-[#F4D9A0]"
           >
             <span>View Villa</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

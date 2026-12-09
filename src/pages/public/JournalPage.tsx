@@ -13,21 +13,7 @@ export function JournalPage() {
         canonicalPath={ROUTES.journal}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            Editorial Dispatch
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            The AUREVA Journal
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#343832]">
-            Notes on quiet architecture, seasonal tables, and the craft behind our residences.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl space-y-16 px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-5xl space-y-16 px-4 py-12 sm:px-6 lg:px-8">
         {JOURNAL_ARTICLES.map((article) => (
           <article
             key={article.id}

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
-import { BRAND } from '@/constants/brand';
 import { PageHead } from '@/components/common/PageHead';
 import { LuxuryImage } from '@/components/common/LuxuryImage';
 
@@ -13,18 +12,7 @@ export function AboutPage() {
         canonicalPath={ROUTES.about}
       />
 
-      <section className="border-b border-[#E7E3DA] bg-[#FFFFFF] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
-            About {BRAND.name}
-          </p>
-          <h1 className="mt-2 max-w-3xl font-editorial text-4xl font-normal text-[#171916] sm:text-6xl">
-            Stay Beyond the Ordinary.
-          </h1>
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-6">
           <LuxuryImage
             src="https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?auto=format&fit=crop&w=1400&q=85"

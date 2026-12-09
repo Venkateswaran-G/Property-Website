@@ -1,3 +1,5 @@
+import type { CountryMoodBoard } from '@/data/moodBoards';
+
 export type PropertyType =
   | 'Country Estate'
   | 'Coastal Sanctuary'
@@ -12,6 +14,7 @@ export type UKRegion =
   | 'Lake District'
   | 'Surrey Hills'
   | 'Northumberland'
+  | 'Leicestershire'
   | 'London';
 
 export interface VillaRoom {
@@ -65,6 +68,7 @@ export interface Villa {
   rating: number;
   reviewCount: number;
   reviews: VillaReview[];
+  moodBoard?: CountryMoodBoard;
 }
 
 export interface VillaFilterParams {

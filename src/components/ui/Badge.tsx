@@ -4,10 +4,10 @@ import { cn } from '@/utils/cn';
 export type BadgeTone = 'stone' | 'charcoal' | 'gold' | 'sage';
 
 const toneClasses: Record<BadgeTone, string> = {
-  stone: 'bg-[#E7E3DA] text-[#171916]',
-  charcoal: 'bg-[#171916] text-[#F7F5EF]',
-  gold: 'bg-[#171916] text-[#C6A46A] border border-[#C6A46A]/40',
-  sage: 'bg-[#858B78]/20 text-[#343832]',
+  stone: 'bg-[#EAE0D0] text-[#241B13]',
+  charcoal: 'bg-[#241B13] text-[#F4D9A0]',
+  gold: 'bg-[#5B4632] text-[#F4D9A0] border border-[#F4D9A0]/40',
+  sage: 'bg-[#C8792C]/15 text-[#5B4632]',
 };
 
 export interface BadgeProps {

@@ -1,4 +1,5 @@
 import type { Villa } from '@/types/property';
+import { COUNTRY_MOOD_BOARDS } from '@/data/moodBoards';
 
 export const VILLA_AMENITIES = [
   'Heated Indoor Pool',
@@ -16,6 +17,7 @@ export const VILLA_AMENITIES = [
 export const VILLAS_DATA: Villa[] = [
   {
     id: 'villa-01',
+    moodBoard: COUNTRY_MOOD_BOARDS.sweden,
     slug: 'ashbourne-manor-cotswolds',
     name: 'Ashbourne Manor',
     tagline: 'Seventeenth-century Cotswold stone sanctuary set within 42 private acres.',
@@ -30,14 +32,14 @@ export const VILLAS_DATA: Villa[] = [
     cleaningFeeGbp: 380,
     featured: true,
     hasWalkthrough: true,
-    heroImage: '/ashbourne-manor/arrival.jpg',
+    heroImage: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1400&q=85',
     gallery: [
-      '/ashbourne-manor/arrival.jpg',
-      '/ashbourne-manor/living-spaces.jpg',
-      '/ashbourne-manor/entrance.jpg',
-      '/ashbourne-manor/upper-floor.jpg',
+      'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=85',
       'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1400&q=85',
-      '/ashbourne-manor/outdoor-spaces.jpg',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85',
     ],
     shortDescription:
       'Restored honey-limestone manor featuring a heated indoor pool, walled kitchen garden, and private woodland trails.',
@@ -118,6 +120,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-02',
+    moodBoard: COUNTRY_MOOD_BOARDS.greece,
     slug: 'penryn-cliff-house-cornwall',
     name: 'Penryn Cliff House',
     tagline: 'Cantilevered glass and Cornish slate residence above a private cove.',
@@ -199,6 +202,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-03',
+    moodBoard: COUNTRY_MOOD_BOARDS.japan,
     slug: 'glenmore-lodge-highlands',
     name: 'Glenmore Lodge',
     tagline: 'Architectural timber and granite highland estate beside Loch Tay.',
@@ -271,6 +275,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-04',
+    moodBoard: COUNTRY_MOOD_BOARDS.italy,
     slug: 'windermere-glass-pavilion-lakes',
     name: 'Windermere Pavilion',
     tagline: 'Minimalist lakeside sanctuary tucked into wooded Cumbria fells.',
@@ -328,6 +333,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-05',
+    moodBoard: COUNTRY_MOOD_BOARDS.morocco,
     slug: 'holmbury-estate-surrey-hills',
     name: 'Holmbury Estate',
     tagline: 'Georgian parkland residence 50 minutes from Central London.',
@@ -388,6 +394,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-06',
+    moodBoard: COUNTRY_MOOD_BOARDS.india,
     slug: 'mayfair-mews-residence-london',
     name: 'Mount Street Residence',
     tagline: 'Private five-storey Mayfair townhouse with subterranean spa.',
@@ -442,6 +449,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-07',
+    moodBoard: COUNTRY_MOOD_BOARDS.mexico,
     slug: 'bibury-mill-house-cotswolds',
     name: 'Bibury Mill House',
     tagline: 'Riverfront Cotswold limestone mill restored with private trout stream.',
@@ -485,6 +493,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-08',
+    moodBoard: COUNTRY_MOOD_BOARDS.sweden,
     slug: 'snowshill-grange-cotswolds',
     name: 'Snowshill Grange',
     tagline: 'Elevated Broadway escarpment manor with infinity lawn.',
@@ -528,6 +537,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-09',
+    moodBoard: COUNTRY_MOOD_BOARDS.greece,
     slug: 'stow-limestone-barn-cotswolds',
     name: 'Stow Limestone Barn',
     tagline: 'RIBA-awarded Cotswold barn conversion with indoor lap pool.',
@@ -571,6 +581,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-10',
+    moodBoard: COUNTRY_MOOD_BOARDS.japan,
     slug: 'zennor-headland-villa-cornwall',
     name: 'Zennor Headland Villa',
     tagline: 'Granite and glass cliffside sanctuary on the Penwith coast.',
@@ -614,6 +625,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-11',
+    moodBoard: COUNTRY_MOOD_BOARDS.italy,
     slug: 'fowey-estuary-house-cornwall',
     name: 'Fowey Estuary House',
     tagline: 'Waterside Georgian villa with private deep-water mooring.',
@@ -657,6 +669,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-12',
+    moodBoard: COUNTRY_MOOD_BOARDS.morocco,
     slug: 'loch-rannoch-house-highlands',
     name: 'Loch Rannoch House',
     tagline: 'Secluded Highland stone manor on the northern shore of Loch Rannoch.',
@@ -700,6 +713,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-13',
+    moodBoard: COUNTRY_MOOD_BOARDS.india,
     slug: 'cairngorm-pine-sanctuary-highlands',
     name: 'Cairngorm Pine Sanctuary',
     tagline: 'Contemporary charred-larch lodge in ancient Caledonian forest.',
@@ -743,6 +757,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-14',
+    moodBoard: COUNTRY_MOOD_BOARDS.mexico,
     slug: 'ullswater-fell-house-lakes',
     name: 'Ullswater Fell House',
     tagline: 'Slate and oak Lakeland residence with private boathouse.',
@@ -786,6 +801,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-15',
+    moodBoard: COUNTRY_MOOD_BOARDS.sweden,
     slug: 'coniston-slate-manor-lakes',
     name: 'Coniston Slate Manor',
     tagline: 'Victorian Lakeland manor reimagined with indoor wellness suite.',
@@ -829,6 +845,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-16',
+    moodBoard: COUNTRY_MOOD_BOARDS.greece,
     slug: 'leith-hill-orangery-surrey-hills',
     name: 'Leith Hill Orangery',
     tagline: 'Contemporary glass-and-oak country house 45 minutes from Mayfair.',
@@ -872,6 +889,7 @@ export const VILLAS_DATA: Villa[] = [
   },
   {
     id: 'villa-17',
+    moodBoard: COUNTRY_MOOD_BOARDS.japan,
     slug: 'bamburgh-coastal-keep-northumberland',
     name: 'Bamburgh Coastal Keep',
     tagline: 'Restored Northumbrian sandstone house steps from sweeping dunes.',
@@ -914,46 +932,64 @@ export const VILLAS_DATA: Villa[] = [
     reviews: [],
   },
   {
-    id: 'villa-18',
-    slug: 'alnwick-parkland-villa-northumberland',
-    name: 'Alnwick Parkland Villa',
-    tagline: 'Georgian sandstone estate surrounded by ancient Northumbrian parkland.',
-    location: 'Alnwick, Northumberland',
-    region: 'Northumberland',
+    id: 'villa-19',
+    moodBoard: COUNTRY_MOOD_BOARDS.italy,
+    slug: 'spacious-luxury-home-leicester',
+    name: 'Spacious Luxury Home — Leicester',
+    tagline: 'Detached 7-bedroom residence with games room and private gated parking.',
+    location: 'Leicester, England',
+    region: 'Leicestershire',
     propertyType: 'Country Estate',
     maxGuests: 14,
     bedrooms: 7,
     bathrooms: 7,
-    nightlyRateGbp: 2800,
-    minimumNights: 3,
-    cleaningFeeGbp: 370,
-    featured: false,
+    nightlyRateGbp: 2200,
+    minimumNights: 2,
+    cleaningFeeGbp: 320,
+    featured: true,
     hasWalkthrough: false,
-    heroImage:
-      'https://images.unsplash.com/photo-1600585152915-d208bec867a1?auto=format&fit=crop&w=1800&q=85',
+    heroImage: '/leicester-manor/0e0d93eb-a2ef-4da1-885b-99bb60bc8078.jpeg',
     gallery: [
-      'https://images.unsplash.com/photo-1600585152915-d208bec867a1?auto=format&fit=crop&w=1600&q=85',
-      'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=1400&q=85',
-      'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1400&q=85',
-      'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1400&q=85',
-      'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1400&q=85',
+      '/leicester-manor/0e0d93eb-a2ef-4da1-885b-99bb60bc8078.jpeg',
+      '/leicester-manor/339dc5a9-18db-4fa0-9741-a5f7333ec6a4.jpeg',
+      '/leicester-manor/191445c9-ae11-45c9-be5f-9be91016c3cc.jpeg',
+      '/leicester-manor/34acab88-72e4-416c-bf62-a9e11c947dbb.jpeg',
+      '/leicester-manor/2e87c000-3c35-488b-8ec2-466f08843752.jpeg',
     ],
     shortDescription:
-      'Private seven-bedroom Georgian estate with tennis court, chef kitchen, and walled rose garden.',
+      'Detached seven-bedroom, seven-bathroom Leicester residence tailored for large family gatherings, executive stays, and games evenings.',
     fullDescription:
-      'Set in thirty acres of Capability Brown-inspired parkland, Alnwick Parkland Villa is built for milestone family gatherings.',
-    highlights: ['30 acres of private parkland', 'Private tennis court', 'Walled rose garden'],
-    amenities: ['Private Tennis Court', 'Private Chef Kitchen', 'Wine Cellar', 'EV Charging'],
-    rooms: [{ id: 'r181', floor: 'Ground Floor', name: 'Georgian Dining Room', description: 'Seats sixteen guests.' }],
-    houseRules: ['No amplified outdoor music after 23:00.'],
-    checkInTime: '16:00',
+      'Located in Leicester, England, this spacious detached luxury home offers seven en-suite bedrooms, generous open-plan living and dining spaces, a dedicated games lounge, and secure private parking.',
+    highlights: [
+      '7 bedrooms and 7 bathrooms for up to 14 guests',
+      'Dedicated games room and entertaining lounge',
+      'Private gated driveway parking',
+    ],
+    amenities: ['Cinema Room', 'Private Chef Kitchen', 'EV Charging', 'Wine Cellar'],
+    rooms: [
+      {
+        id: 'r191',
+        floor: 'Ground Floor',
+        name: 'Main Living & Games Lounge',
+        description: 'Open-plan entertaining lounge with games area and garden access.',
+      },
+      {
+        id: 'r192',
+        floor: 'First Floor',
+        name: '7 En-Suite Bedrooms',
+        description: 'Seven private bedrooms each paired with its own bathroom.',
+        bedConfiguration: '7 King & Double Suites',
+      },
+    ],
+    houseRules: ['No smoking indoors.', 'Quiet hours observed after 23:00.'],
+    checkInTime: '15:00',
     checkOutTime: '11:00',
-    accessibilityNotes: 'Ground-floor guest suite available.',
-    cancellationPolicy: 'Full refund up to 30 days prior to arrival.',
-    nearbyAttractions: ['Alnwick Garden (10 mins)'],
+    accessibilityNotes: 'Ground-floor living and bedroom access.',
+    cancellationPolicy: 'Full refund up to 14 days prior to arrival.',
+    nearbyAttractions: ['Leicester Cathedral (12 mins)', 'Bradgate Park (18 mins)'],
     unavailableDates: [],
-    rating: 4.97,
-    reviewCount: 21,
+    rating: 4.95,
+    reviewCount: 14,
     reviews: [],
   },
 ];
