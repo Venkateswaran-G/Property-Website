@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+
+const server = spawn('node', ['server/index.mjs'], {
+  env: { ...process.env, PORT: '4010' },
+  stdio: 'pipe',
+});
+
+const BASE = 'http://localhost:4010/api';
+
+async function api(pathUrl, options = {}) {
+  const res = await fetch(`${BASE}${pathUrl}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status, body };
+}
+
+async function waitForHealth() {
+  for (let i = 0; i < 20; i++) {
+    try {
+      const r = await api('/health');
+      if (r.status === 200) return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  throw new Error('Server failed to start');
+}
+
+try {
+  await waitForHealth();
+
+  const superToken = (
+    await api('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'super@aureva.co.uk', password: 'SuperAdmin123!' }),
+    })
+  ).body.token;
+
+  const opsToken = (
+    await api('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'ops@aureva.co.uk', password: 'Operations123!' }),
+    })
+  ).body.token;
+
+  // 1. Create reservation & trigger Checked-Out
+  const resCreate = await api('/super/reservations', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${superToken}` },
+    body: JSON.stringify({
+      property_id: 'VILLA-01',
+      guest_name: 'Phase7 Guest',
+      guest_email: `phase7-${Date.now()}@example.com`,
+      check_in: '2026-12-20',
+      check_out: '2026-12-23',
+      guests_count: 4,
+      total_gbp: 8550,
+    }),
+  });
+  assert.equal(resCreate.status, 201);
+
+  const checkout = await api(`/super/reservations/${resCreate.body.id}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${superToken}` },
+    body: JSON.stringify({ status: 'Checked-Out' }),
+  });
+  assert.equal(checkout.status, 200);
+
+  const hkList = await api('/ops/housekeeping', { headers: { Authorization: `Bearer ${opsToken}` } });
+  const task = hkList.body.tasks[hkList.body.tasks.length - 1];
+  assert.ok(task && task.task_type === 'Checkout Turnover');
+  console.log(`PASS 1: Checkout generated housekeeping task (${task.id})`);
+
+  // 2. Attempt Room Ready without checklist -> 400
+  const blocked = await api(`/ops/housekeeping/${task.id}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${opsToken}` },
+    body: JSON.stringify({ status: 'Room Ready' }),
+  });
+  assert.equal(blocked.status, 400);
+  console.log('PASS 2: Room Ready blocked until mandatory checklist is completed (400)');
+
+  // 3. Complete checklist & mark Room Ready -> 200
+  const ready = await api(`/ops/housekeeping/${task.id}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${opsToken}` },
+    body: JSON.stringify({ checklist_completed: true, status: 'Room Ready' }),
+  });
+  assert.equal(ready.status, 200);
+  console.log('PASS 3: Checklist completed and room marked Room Ready');
+} finally {
+  server.kill();
+}

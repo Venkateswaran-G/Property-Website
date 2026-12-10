@@ -1,0 +1,945 @@
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { db, initDatabase, verifyPassword, withTransaction } from './db.mjs';
+import { authenticateRequest, getUserWithRoles, hasScope, revokeToken, signToken } from './auth.mjs';
+
+initDatabase();
+
+const PORT = Number(process.env.PORT || 4000);
+
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1e6) reject(new Error('Payload too large'));
+    });
+    req.on('end', () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function logAudit(userId, action, entityType, entityId, details) {
+  db.prepare(
+    'INSERT INTO AuditLogs (id, user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(`AUD-${crypto.randomUUID().slice(0, 8)}`, userId, action, entityType, entityId, details);
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    });
+    return res.end();
+  }
+
+  const url = new URL(req.url || '/', `http://localhost:${PORT}`);
+  const pathname = url.pathname;
+
+  try {
+    // Health check
+    if (pathname === '/api/health' && req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, service: 'aureva-dual-admin-api' });
+    }
+
+    // Auth: Login
+    if (pathname === '/api/auth/login' && req.method === 'POST') {
+      const { email, password } = await readBody(req);
+      const user = db.prepare('SELECT * FROM Users WHERE email = ?').get(String(email || '').trim());
+      if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
+        return sendJson(res, 401, { error: 'Invalid email or password' });
+      }
+      const fullUser = getUserWithRoles(user.id);
+      const token = signToken({ sub: user.id });
+      logAudit(user.id, 'LOGIN', 'User', user.id, `Logged in as ${user.email}`);
+      return sendJson(res, 200, { token, user: fullUser });
+    }
+
+    // Auth: Me
+    if (pathname === '/api/auth/me' && req.method === 'GET') {
+      const user = authenticateRequest(req);
+      if (!user) return sendJson(res, 401, { error: 'Unauthorized' });
+      return sendJson(res, 200, { user });
+    }
+
+    // Auth: Logout (revokes session token)
+    if (pathname === '/api/auth/logout' && req.method === 'POST') {
+      const user = authenticateRequest(req);
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+      if (token) revokeToken(token);
+      if (user) logAudit(user.id, 'LOGOUT', 'User', user.id, 'Session ended');
+      return sendJson(res, 200, { ok: true });
+    }
+
+    // All /api/ops/* and /api/super/* require authentication
+    if (pathname.startsWith('/api/ops') || pathname.startsWith('/api/super')) {
+      const user = authenticateRequest(req);
+      if (!user) return sendJson(res, 401, { error: 'Authentication required' });
+
+      if (pathname.startsWith('/api/super') && !hasScope(user, 'super')) {
+        logAudit(user.id, 'ACCESS_DENIED', 'SuperAdmin', pathname, 'Operations role attempted Super Admin access');
+        return sendJson(res, 403, { error: 'Forbidden: Super Admin privileges required' });
+      }
+
+      if (pathname.startsWith('/api/ops') && !hasScope(user, 'operations')) {
+        return sendJson(res, 403, { error: 'Forbidden: Operations privileges required' });
+      }
+
+      // ================= OPERATIONS ADMIN =================
+      if (pathname === '/api/ops/dashboard' && req.method === 'GET') {
+        const totalProperties = db.prepare('SELECT COUNT(*) as c FROM Properties').get().c;
+        const totalRooms = db.prepare('SELECT COUNT(*) as c FROM Rooms').get().c;
+        const roomsReady = db.prepare("SELECT COUNT(*) as c FROM Rooms WHERE cleaning_status = 'Room Ready'").get().c;
+        const roomsCleaning = db.prepare("SELECT COUNT(*) as c FROM Rooms WHERE cleaning_status IN ('Pending', 'Assigned', 'Cleaning Started', 'Inspection Pending')").get().c;
+        const roomsMaintenance = db.prepare("SELECT COUNT(*) as c FROM Rooms WHERE maintenance_status != 'Healthy'").get().c;
+        const totalInventoryItems = db.prepare('SELECT COUNT(*) as c FROM InventoryItems').get().c;
+        const brokenAppliances = db.prepare("SELECT COUNT(*) as c FROM Assets WHERE status IN ('NOT WORKING', 'UNDER MAINTENANCE', 'REPLACEMENT REQUIRED')").get().c;
+        const pendingMaintenance = db.prepare("SELECT COUNT(*) as c FROM MaintenanceRequests WHERE status != 'Verified'").get().c;
+        const pendingHousekeeping = db.prepare("SELECT COUNT(*) as c FROM HousekeepingTasks WHERE status != 'Room Ready'").get().c;
+        const unresolvedAlerts = db.prepare("SELECT COUNT(*) as c FROM Alerts WHERE status != 'Resolved'").get().c;
+        const shortages = db.prepare(
+          `SELECT r.id as room_id, r.name as room_name, p.name as property_name, i.id as item_id, i.name as item_name,
+                  req.required_quantity, COALESCE(s.quantity_available, 0) as available_clean,
+                  (req.required_quantity - COALESCE(s.quantity_available, 0)) as shortage
+           FROM RoomInventoryRequirements req
+           JOIN Rooms r ON r.id = req.room_id
+           JOIN Properties p ON p.id = r.property_id
+           JOIN InventoryItems i ON i.id = req.item_id
+           LEFT JOIN InventoryLocations loc ON loc.room_id = r.id
+           LEFT JOIN InventoryStock s ON s.item_id = req.item_id AND s.location_id = loc.id
+           WHERE (req.required_quantity - COALESCE(s.quantity_available, 0)) > 0`
+        ).all();
+
+        return sendJson(res, 200, {
+          kpis: {
+            totalProperties,
+            totalRooms,
+            roomsReady,
+            roomsCleaning,
+            roomsMaintenance,
+            totalInventoryItems,
+            criticalShortages: shortages.length,
+            brokenAppliances,
+            pendingMaintenance,
+            pendingHousekeeping,
+            unresolvedAlerts,
+          },
+          shortages,
+        });
+      }
+
+      if (pathname === '/api/ops/properties' && req.method === 'GET') {
+        const properties = db
+          .prepare(
+            `SELECT p.*, u.full_name as manager_name, u.email as manager_email
+             FROM Properties p
+             LEFT JOIN Users u ON u.id = p.manager_id
+             ORDER BY p.id`
+          )
+          .all();
+        const rooms = db.prepare('SELECT * FROM Rooms ORDER BY id').all();
+        return sendJson(res, 200, { properties, rooms });
+      }
+
+      if (pathname === '/api/ops/rooms' && req.method === 'POST') {
+        const { property_id, name, room_type, max_occupancy, cleaning_status } = await readBody(req);
+        if (!property_id || !name || !room_type) {
+          return sendJson(res, 400, { error: 'property_id, name, and room_type are required' });
+        }
+        const id = `ROOM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare(
+          `INSERT INTO Rooms (id, property_id, name, room_type, max_occupancy, cleaning_status)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        ).run(id, property_id, name, room_type, Number(max_occupancy || 2), cleaning_status || 'Room Ready');
+        logAudit(user.id, 'ROOM_CREATE', 'Room', id, `${property_id}: ${name} (${room_type})`);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/ops/rooms/') && pathname.endsWith('/detail') && req.method === 'GET') {
+        const roomId = pathname.split('/')[4];
+        const room = db.prepare('SELECT * FROM Rooms WHERE id = ?').get(roomId);
+        if (!room) return sendJson(res, 404, { error: 'Room not found' });
+        const inventory = db
+          .prepare(
+            `SELECT s.*, i.name as item_name, i.sku
+             FROM InventoryStock s
+             JOIN InventoryLocations loc ON loc.id = s.location_id
+             JOIN InventoryItems i ON i.id = s.item_id
+             WHERE loc.room_id = ?`
+          )
+          .all(roomId);
+        const appliances = db.prepare('SELECT * FROM Assets WHERE room_id = ?').all(roomId);
+        const maintenanceHistory = db.prepare('SELECT * FROM MaintenanceRequests WHERE room_id = ?').all(roomId);
+        const alerts = db.prepare("SELECT * FROM Alerts WHERE room_id = ? AND status != 'Resolved'").all(roomId);
+        return sendJson(res, 200, { room, inventory, appliances, maintenanceHistory, alerts });
+      }
+
+      if (pathname.startsWith('/api/ops/rooms/') && req.method === 'PATCH') {
+        const roomId = pathname.split('/').pop();
+        const { cleaning_status, inventory_status, maintenance_status } = await readBody(req);
+        db.prepare(
+          `UPDATE Rooms
+           SET cleaning_status = COALESCE(?, cleaning_status),
+               inventory_status = COALESCE(?, inventory_status),
+               maintenance_status = COALESCE(?, maintenance_status)
+           WHERE id = ?`
+        ).run(cleaning_status ?? null, inventory_status ?? null, maintenance_status ?? null, roomId);
+        logAudit(user.id, 'ROOM_UPDATE', 'Room', roomId, `Updated room ${roomId}`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/inventory' && req.method === 'GET') {
+        const stock = db.prepare(
+          `SELECT s.*, i.sku, i.name as item_name, i.unit, c.name as category_name,
+                  loc.name as location_name, loc.location_type, loc.property_id, loc.room_id
+           FROM InventoryStock s
+           JOIN InventoryItems i ON i.id = s.item_id
+           JOIN InventoryCategories c ON c.id = i.category_id
+           JOIN InventoryLocations loc ON loc.id = s.location_id
+           ORDER BY loc.location_type, i.name`
+        ).all();
+        return sendJson(res, 200, { stock });
+      }
+
+      // Atomic Stock Transfer (Test 2 & Test 9)
+      if (pathname === '/api/ops/inventory/transfer' && req.method === 'POST') {
+        const { itemId, fromLocationId, toLocationId, quantity } = await readBody(req);
+        const qty = Number(quantity);
+        if (!itemId || !fromLocationId || !toLocationId || !Number.isInteger(qty) || qty <= 0) {
+          return sendJson(res, 400, { error: 'Invalid transfer parameters' });
+        }
+
+        const result = withTransaction(() => {
+          const source = db
+            .prepare('SELECT * FROM InventoryStock WHERE item_id = ? AND location_id = ?')
+            .get(itemId, fromLocationId);
+          if (!source || source.quantity_available < qty) {
+            throw new Error('INSUFFICIENT_STOCK');
+          }
+
+          db.prepare(
+            "UPDATE InventoryStock SET quantity_available = quantity_available - ?, updated_at = datetime('now') WHERE id = ?"
+          ).run(qty, source.id);
+
+          const dest = db
+            .prepare('SELECT * FROM InventoryStock WHERE item_id = ? AND location_id = ?')
+            .get(itemId, toLocationId);
+          if (dest) {
+            db.prepare(
+              "UPDATE InventoryStock SET quantity_available = quantity_available + ?, updated_at = datetime('now') WHERE id = ?"
+            ).run(qty, dest.id);
+          } else {
+            db.prepare(
+              'INSERT INTO InventoryStock (id, item_id, location_id, quantity_available, responsible_user_id) VALUES (?, ?, ?, ?, ?)'
+            ).run(`STK-${crypto.randomUUID().slice(0, 8)}`, itemId, toLocationId, qty, user.id);
+          }
+
+          const txId = `TX-${crypto.randomUUID().slice(0, 8)}`;
+          db.prepare(
+            "INSERT INTO StockTransactions (id, item_id, from_location_id, to_location_id, quantity, transaction_type, performed_by, notes) VALUES (?, ?, ?, ?, ?, 'transfer', ?, ?)"
+          ).run(txId, itemId, fromLocationId, toLocationId, qty, user.id, `Transferred ${qty} units`);
+
+          // Auto-check if room shortage is now resolved
+          const loc = db.prepare('SELECT room_id FROM InventoryLocations WHERE id = ?').get(toLocationId);
+          if (loc?.room_id) {
+            const reqRow = db
+              .prepare('SELECT required_quantity FROM RoomInventoryRequirements WHERE room_id = ? AND item_id = ?')
+              .get(loc.room_id, itemId);
+            const updatedDest = db
+              .prepare('SELECT quantity_available FROM InventoryStock WHERE item_id = ? AND location_id = ?')
+              .get(itemId, toLocationId);
+            if (reqRow && updatedDest && updatedDest.quantity_available >= reqRow.required_quantity) {
+              db.prepare(
+                "UPDATE Alerts SET status = 'Resolved' WHERE dedupe_key = ?"
+              ).run(`shortage:${loc.room_id}:${itemId}`);
+              db.prepare("UPDATE Rooms SET inventory_status = 'Healthy' WHERE id = ?").run(loc.room_id);
+            }
+          }
+
+          logAudit(user.id, 'STOCK_TRANSFER', 'StockTransaction', txId, `${qty} x ${itemId}`);
+          return { txId };
+        });
+
+        return sendJson(res, 200, { ok: true, ...result });
+      }
+
+      // Stock Movement (damage, restock, consume, adjust)
+      if (pathname === '/api/ops/inventory/movement' && req.method === 'POST') {
+        const { itemId, locationId, movementType, quantity, notes } = await readBody(req);
+        const qty = Number(quantity);
+        if (!itemId || !locationId || !movementType || !Number.isInteger(qty) || qty <= 0) {
+          return sendJson(res, 400, { error: 'Invalid movement parameters' });
+        }
+        const txId = withTransaction(() => {
+          const stock = db
+            .prepare('SELECT * FROM InventoryStock WHERE item_id = ? AND location_id = ?')
+            .get(itemId, locationId);
+          if (movementType === 'damage' || movementType === 'consume') {
+            if (!stock || stock.quantity_available < qty) throw new Error('INSUFFICIENT_STOCK');
+            if (movementType === 'damage') {
+              db.prepare(
+                "UPDATE InventoryStock SET quantity_available = quantity_available - ?, quantity_damaged = quantity_damaged + ?, updated_at = datetime('now') WHERE id = ?"
+              ).run(qty, qty, stock.id);
+            } else {
+              db.prepare(
+                "UPDATE InventoryStock SET quantity_available = quantity_available - ?, updated_at = datetime('now') WHERE id = ?"
+              ).run(qty, stock.id);
+            }
+          } else if (movementType === 'restock') {
+            if (stock) {
+              db.prepare(
+                "UPDATE InventoryStock SET quantity_available = quantity_available + ?, updated_at = datetime('now') WHERE id = ?"
+              ).run(qty, stock.id);
+            } else {
+              db.prepare(
+                'INSERT INTO InventoryStock (id, item_id, location_id, quantity_available, responsible_user_id) VALUES (?, ?, ?, ?, ?)'
+              ).run(`STK-${crypto.randomUUID().slice(0, 8)}`, itemId, locationId, qty, user.id);
+            }
+          }
+          const id = `TX-${crypto.randomUUID().slice(0, 8)}`;
+          db.prepare(
+            'INSERT INTO StockTransactions (id, item_id, from_location_id, to_location_id, quantity, transaction_type, performed_by, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+          ).run(id, itemId, locationId, locationId, qty, movementType, user.id, notes || movementType);
+          return id;
+        });
+        return sendJson(res, 200, { ok: true, txId });
+      }
+
+      // Configure Room Inventory Requirements
+      if (pathname === '/api/ops/inventory/requirements' && req.method === 'POST') {
+        const { roomId, itemId, requiredQuantity } = await readBody(req);
+        if (!roomId || !itemId || Number(requiredQuantity) < 0) {
+          return sendJson(res, 400, { error: 'roomId, itemId, and non-negative requiredQuantity required' });
+        }
+        db.prepare(
+          `INSERT INTO RoomInventoryRequirements (id, room_id, item_id, required_quantity)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(room_id, item_id) DO UPDATE SET required_quantity = excluded.required_quantity`
+        ).run(`REQ-${crypto.randomUUID().slice(0, 6)}`, roomId, itemId, Number(requiredQuantity));
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/alerts' && req.method === 'GET') {
+        const alerts = db
+          .prepare(
+            `SELECT a.*, p.name as property_name, r.name as room_name, u.full_name as assigned_name
+             FROM Alerts a
+             JOIN Properties p ON p.id = a.property_id
+             LEFT JOIN Rooms r ON r.id = a.room_id
+             LEFT JOIN Users u ON u.id = a.assigned_to
+             ORDER BY CASE a.priority WHEN 'CRITICAL' THEN 1 WHEN 'URGENT' THEN 2 WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 4 ELSE 5 END, a.created_at DESC`
+          )
+          .all();
+        return sendJson(res, 200, { alerts });
+      }
+
+      if (pathname.startsWith('/api/ops/alerts/') && req.method === 'PATCH') {
+        const alertId = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        db.prepare('UPDATE Alerts SET status = ? WHERE id = ?').run(status, alertId);
+        logAudit(user.id, 'ALERT_UPDATE', 'Alert', alertId, `Status -> ${status}`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/assets' && req.method === 'GET') {
+        const assets = db
+          .prepare(
+            `SELECT a.*, p.name as property_name, r.name as room_name
+             FROM Assets a
+             JOIN Properties p ON p.id = a.property_id
+             LEFT JOIN Rooms r ON r.id = a.room_id`
+          )
+          .all();
+        return sendJson(res, 200, { assets });
+      }
+
+      if (pathname === '/api/ops/assets' && req.method === 'POST') {
+        const { property_id, room_id, name, brand, model, serial_number, status } = await readBody(req);
+        if (!property_id || !name) return sendJson(res, 400, { error: 'property_id and name required' });
+        const id = `AST-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare(
+          `INSERT INTO Assets (id, property_id, room_id, name, brand, model, serial_number, status, last_inspection)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, date('now'))`
+        ).run(id, property_id, room_id ?? null, name, brand ?? null, model ?? null, serial_number ?? null, status || 'WORKING');
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/ops/assets/') && req.method === 'PATCH') {
+        const assetId = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        withTransaction(() => {
+          db.prepare('UPDATE Assets SET status = ? WHERE id = ?').run(status, assetId);
+          if (['NOT WORKING', 'UNDER MAINTENANCE', 'MINOR FAULT', 'REPLACEMENT REQUIRED'].includes(status)) {
+            const asset = db.prepare('SELECT * FROM Assets WHERE id = ?').get(assetId);
+            if (asset) {
+              const dedupe = `asset:${asset.id}`;
+              db.prepare(
+                `INSERT OR IGNORE INTO Alerts (id, property_id, room_id, category, dedupe_key, description, shortage_or_fault, priority, assigned_to, status, due_date)
+                 VALUES (?, ?, ?, 'Appliance Fault', ?, ?, ?, 'CRITICAL', 'usr-tech', 'Open', date('now'))`
+              ).run(`ALT-${crypto.randomUUID().slice(0, 6)}`, asset.property_id, asset.room_id, dedupe, `${asset.name} is ${status}`, status);
+
+              db.prepare(
+                `INSERT INTO MaintenanceRequests (id, property_id, room_id, asset_id, category, title, priority, status, assigned_to)
+                 VALUES (?, ?, ?, ?, 'Appliances', ?, 'CRITICAL', 'Assigned', 'usr-tech')`
+              ).run(`MNT-${crypto.randomUUID().slice(0, 6)}`, asset.property_id, asset.room_id, asset.id, `${asset.name} — ${status}`);
+            }
+          }
+        });
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/housekeeping' && req.method === 'GET') {
+        const tasks = db
+          .prepare(
+            `SELECT h.*, p.name as property_name, r.name as room_name, u.full_name as assignee_name
+             FROM HousekeepingTasks h
+             JOIN Properties p ON p.id = h.property_id
+             JOIN Rooms r ON r.id = h.room_id
+             LEFT JOIN Users u ON u.id = h.assigned_to`
+          )
+          .all();
+        return sendJson(res, 200, { tasks });
+      }
+
+      if (pathname.startsWith('/api/ops/housekeeping/') && req.method === 'PATCH') {
+        const id = pathname.split('/').pop();
+        const { status, checklist_completed } = await readBody(req);
+        const existing = db.prepare('SELECT * FROM HousekeepingTasks WHERE id = ?').get(id);
+        if (!existing) return sendJson(res, 404, { error: 'Housekeeping task not found' });
+        const nextChecklist = checklist_completed !== undefined ? (checklist_completed ? 1 : 0) : existing.checklist_completed;
+        if (status === 'Room Ready' && !nextChecklist) {
+          return sendJson(res, 400, { error: 'Mandatory checklist must be completed before marking Room Ready' });
+        }
+        withTransaction(() => {
+          db.prepare('UPDATE HousekeepingTasks SET status = COALESCE(?, status), checklist_completed = ? WHERE id = ?').run(
+            status ?? null,
+            nextChecklist,
+            id
+          );
+          if (status) {
+            db.prepare('UPDATE Rooms SET cleaning_status = ? WHERE id = ?').run(status, existing.room_id);
+          }
+        });
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/laundry' && req.method === 'GET') {
+        const records = db
+          .prepare(
+            `SELECT l.*, p.name as property_name, i.name as item_name
+             FROM LaundryRecords l
+             JOIN Properties p ON p.id = l.property_id
+             JOIN InventoryItems i ON i.id = l.item_id`
+          )
+          .all();
+        return sendJson(res, 200, { records });
+      }
+
+      if (pathname === '/api/ops/laundry' && req.method === 'POST') {
+        const { property_id, item_id, quantity, stage } = await readBody(req);
+        if (!property_id || !item_id || Number(quantity) <= 0) {
+          return sendJson(res, 400, { error: 'property_id, item_id, and positive quantity required' });
+        }
+        const id = `LND-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        const stg = stage || 'Dirty';
+        withTransaction(() => {
+          db.prepare(
+            'INSERT INTO LaundryRecords (id, property_id, item_id, quantity, stage) VALUES (?, ?, ?, ?, ?)'
+          ).run(id, property_id, item_id, Number(quantity), stg);
+
+          if (stg === 'Damaged' || stg === 'Missing') {
+            db.prepare(
+              `INSERT OR IGNORE INTO Alerts (id, property_id, category, dedupe_key, description, shortage_or_fault, priority, assigned_to, status, due_date)
+               VALUES (?, ?, 'Laundry & Linen', ?, ?, ?, 'HIGH', 'usr-hk', 'Open', date('now'))`
+            ).run(`ALT-${crypto.randomUUID().slice(0, 6)}`, property_id, `laundry:${id}`, `${quantity} linen units marked ${stg}`, `${stg}: ${quantity}`);
+          }
+        });
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname === '/api/ops/laundry/summary' && req.method === 'GET') {
+        const cleanUsable = db
+          .prepare(
+            `SELECT COALESCE(SUM(s.quantity_available), 0) as total
+             FROM InventoryStock s
+             JOIN InventoryLocations loc ON loc.id = s.location_id
+             WHERE loc.location_type IN ('warehouse', 'property_storage', 'room')`
+          )
+          .get().total;
+        const dirty = db.prepare("SELECT COALESCE(SUM(quantity), 0) as total FROM LaundryRecords WHERE stage = 'Dirty'").get().total;
+        const processing = db.prepare("SELECT COALESCE(SUM(quantity), 0) as total FROM LaundryRecords WHERE stage IN ('Washing', 'Drying', 'Ironing')").get().total;
+        const ready = db.prepare("SELECT COALESCE(SUM(quantity), 0) as total FROM LaundryRecords WHERE stage = 'Ready'").get().total;
+        const damaged = db.prepare("SELECT COALESCE(SUM(quantity), 0) as total FROM LaundryRecords WHERE stage = 'Damaged'").get().total;
+        const missing = db.prepare("SELECT COALESCE(SUM(quantity), 0) as total FROM LaundryRecords WHERE stage = 'Missing'").get().total;
+        return sendJson(res, 200, { cleanUsable, dirty, processing, ready, damaged, missing });
+      }
+
+      if (pathname.startsWith('/api/ops/laundry/') && req.method === 'PATCH') {
+        const id = pathname.split('/').pop();
+        const { stage } = await readBody(req);
+        db.prepare("UPDATE LaundryRecords SET stage = ?, updated_at = datetime('now') WHERE id = ?").run(stage, id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/maintenance' && req.method === 'GET') {
+        const requests = db
+          .prepare(
+            `SELECT m.*, p.name as property_name, r.name as room_name, u.full_name as assignee_name
+             FROM MaintenanceRequests m
+             JOIN Properties p ON p.id = m.property_id
+             LEFT JOIN Rooms r ON r.id = m.room_id
+             LEFT JOIN Users u ON u.id = m.assigned_to
+             ORDER BY m.created_at DESC`
+          )
+          .all();
+        return sendJson(res, 200, { requests });
+      }
+
+      if (pathname.startsWith('/api/ops/maintenance/') && req.method === 'PATCH') {
+        const id = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        db.prepare('UPDATE MaintenanceRequests SET status = ? WHERE id = ?').run(status, id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/tasks' && req.method === 'GET') {
+        const tasks = db
+          .prepare(
+            `SELECT t.*, p.name as property_name, r.name as room_name, u.full_name as assignee_name
+             FROM Tasks t
+             JOIN Properties p ON p.id = t.property_id
+             LEFT JOIN Rooms r ON r.id = t.room_id
+             LEFT JOIN Users u ON u.id = t.assigned_to
+             ORDER BY t.created_at DESC`
+          )
+          .all();
+        return sendJson(res, 200, { tasks });
+      }
+
+      if (pathname === '/api/ops/tasks' && req.method === 'POST') {
+        const { property_id, room_id, category, description, priority, assigned_to, due_date } = await readBody(req);
+        if (!property_id || !description) return sendJson(res, 400, { error: 'property_id and description required' });
+        const id = `TSK-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare(
+          "INSERT INTO Tasks (id, property_id, room_id, category, description, priority, assigned_to, status, due_date) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)"
+        ).run(id, property_id, room_id ?? null, category || 'Operations', description, priority || 'URGENT', assigned_to || 'usr-inv', due_date ?? null);
+        logAudit(user.id, 'TASK_CREATE', 'Task', id, description);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname === '/api/ops/tasks/escalate' && req.method === 'POST') {
+        const overdue = db.prepare("SELECT * FROM Tasks WHERE status = 'Pending' AND priority IN ('CRITICAL', 'URGENT')").all();
+        for (const t of overdue) {
+          db.prepare("UPDATE Tasks SET status = 'Overdue', assigned_to = 'usr-ops' WHERE id = ?").run(t.id);
+          logAudit(user.id, 'TASK_ESCALATED', 'Task', t.id, `Escalated to Operations Manager`);
+        }
+        return sendJson(res, 200, { escalated: overdue.length });
+      }
+
+      if (pathname.startsWith('/api/ops/tasks/') && req.method === 'PATCH') {
+        const id = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        db.prepare('UPDATE Tasks SET status = ? WHERE id = ?').run(status, id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      // Phase 08: Facilities, Utilities & Safety Inspection
+      if (pathname === '/api/ops/facilities/inspect' && req.method === 'POST') {
+        const { property_id, room_id, category, item_name, result, severity, notes } = await readBody(req);
+        if (!property_id || !category || !item_name || !result) {
+          return sendJson(res, 400, { error: 'property_id, category, item_name, and result are required' });
+        }
+        const id = `FAC-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        withTransaction(() => {
+          if (result === 'FAIL') {
+            const prio = severity === 'CRITICAL' ? 'CRITICAL' : 'HIGH';
+            db.prepare(
+              `INSERT OR IGNORE INTO Alerts (id, property_id, room_id, category, dedupe_key, description, shortage_or_fault, priority, assigned_to, status, due_date)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'usr-tech', 'Open', date('now'))`
+            ).run(`ALT-${crypto.randomUUID().slice(0, 6)}`, property_id, room_id ?? null, category, `facility:${id}`, `${category}: ${item_name} FAILED (${notes || 'Inspection failed'})`, 'FAIL', prio);
+
+            db.prepare(
+              `INSERT INTO MaintenanceRequests (id, property_id, room_id, category, title, priority, status, assigned_to)
+               VALUES (?, ?, ?, ?, ?, ?, 'Assigned', 'usr-tech')`
+            ).run(`MNT-${crypto.randomUUID().slice(0, 6)}`, property_id, room_id ?? null, category, `${item_name} — Inspection Failure`, prio);
+
+            if (prio === 'CRITICAL' && room_id) {
+              db.prepare("UPDATE Rooms SET maintenance_status = 'Out of Service' WHERE id = ?").run(room_id);
+            }
+          }
+          logAudit(user.id, 'FACILITY_INSPECT', 'Facility', id, `${category} / ${item_name}: ${result}`);
+        });
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      // Phase 09: Turnover Inspections & Before/After Comparison
+      if (pathname === '/api/ops/inspections' && req.method === 'POST') {
+        const { reservation_id, property_id, stage, items } = await readBody(req);
+        if (!reservation_id || !property_id || !stage || !Array.isArray(items)) {
+          return sendJson(res, 400, { error: 'reservation_id, property_id, stage, and items[] required' });
+        }
+        const id = `INSP-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare(
+          'INSERT INTO TurnoverInspections (id, reservation_id, property_id, stage, items_json, inspector_id) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(id, reservation_id, property_id, stage, JSON.stringify(items), user.id);
+        logAudit(user.id, 'INSPECTION_RECORD', 'TurnoverInspection', id, `${stage} for ${reservation_id}`);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/ops/inspections/compare/') && req.method === 'GET') {
+        const reservationId = pathname.split('/').pop();
+        const pre = db
+          .prepare("SELECT * FROM TurnoverInspections WHERE reservation_id = ? AND stage = 'pre_arrival' ORDER BY created_at DESC LIMIT 1")
+          .get(reservationId);
+        const post = db
+          .prepare("SELECT * FROM TurnoverInspections WHERE reservation_id = ? AND stage = 'post_departure' ORDER BY created_at DESC LIMIT 1")
+          .get(reservationId);
+        if (!pre || !post) return sendJson(res, 404, { error: 'Both pre_arrival and post_departure inspections required' });
+
+        const preItems = JSON.parse(pre.items_json);
+        const postItems = JSON.parse(post.items_json);
+        const postMap = new Map(postItems.map((i) => [i.item, i]));
+
+        const comparisons = preItems.map((b) => {
+          const a = postMap.get(b.item) || { qty: 0, condition: 'Missing' };
+          return {
+            item: b.item,
+            before_qty: b.qty,
+            after_qty: a.qty,
+            qty_diff: a.qty - b.qty,
+            before_condition: b.condition,
+            after_condition: a.condition,
+            condition_changed: b.condition !== a.condition,
+          };
+        });
+        return sendJson(res, 200, { reservationId, comparisons });
+      }
+
+      if (pathname === '/api/ops/inspections/ready-gate' && req.method === 'POST') {
+        const { property_id } = await readBody(req);
+        const criticalAlerts = db
+          .prepare("SELECT COUNT(*) as c FROM Alerts WHERE property_id = ? AND priority = 'CRITICAL' AND status != 'Resolved'")
+          .get(property_id).c;
+        const outOfService = db
+          .prepare("SELECT COUNT(*) as c FROM Rooms WHERE property_id = ? AND maintenance_status = 'Out of Service'")
+          .get(property_id).c;
+        if (criticalAlerts > 0 || outOfService > 0) {
+          return sendJson(res, 409, {
+            ready: false,
+            error: 'Guest Readiness Gate blocked: unresolved CRITICAL alerts or Out of Service rooms exist',
+          });
+        }
+        return sendJson(res, 200, { ready: true });
+      }
+
+      // Phase 10: Suppliers, Purchase Orders & Overdue Maintenance
+      if (pathname === '/api/ops/suppliers' && req.method === 'POST') {
+        const { name, contact_email, category, lead_time_days } = await readBody(req);
+        const id = `SUP-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare('INSERT INTO Suppliers (id, name, contact_email, category, lead_time_days) VALUES (?, ?, ?, ?, ?)').run(
+          id, name, contact_email ?? null, category || 'General', Number(lead_time_days || 3)
+        );
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname === '/api/ops/purchase-orders' && req.method === 'POST') {
+        const { supplier_id, item_id, quantity, total_cost_gbp, expected_date } = await readBody(req);
+        const id = `PO-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+        db.prepare(
+          "INSERT INTO PurchaseOrders (id, supplier_id, item_id, quantity, total_cost_gbp, status, expected_date) VALUES (?, ?, ?, ?, ?, 'Ordered', ?)"
+        ).run(id, supplier_id, item_id, Number(quantity), Number(total_cost_gbp || 0), expected_date ?? null);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/ops/purchase-orders/') && req.method === 'PATCH') {
+        const poId = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        withTransaction(() => {
+          const po = db.prepare('SELECT * FROM PurchaseOrders WHERE id = ?').get(poId);
+          if (!po) throw new Error('NOT_FOUND');
+          db.prepare('UPDATE PurchaseOrders SET status = ? WHERE id = ?').run(status, poId);
+          if (status === 'Delayed') {
+            db.prepare(
+              `INSERT OR IGNORE INTO Alerts (id, property_id, category, dedupe_key, description, shortage_or_fault, priority, assigned_to, status, due_date)
+               VALUES (?, 'VILLA-01', 'Procurement', ?, ?, 'Delayed Delivery', 'HIGH', 'usr-inv', 'Open', date('now'))`
+            ).run(`ALT-${crypto.randomUUID().slice(0, 6)}`, `po-delay:${poId}`, `Purchase Order ${poId} delivery delayed`);
+          } else if (status === 'Delivered') {
+            db.prepare(
+              "UPDATE InventoryStock SET quantity_available = quantity_available + ?, updated_at = datetime('now') WHERE item_id = ? AND location_id = 'LOC-WAREHOUSE'"
+            ).run(po.quantity, po.item_id);
+          }
+        });
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/ops/maintenance/check-overdue' && req.method === 'POST') {
+        const overdue = db
+          .prepare("SELECT * FROM MaintenanceRequests WHERE status != 'Verified' AND due_date IS NOT NULL AND due_date < date('now')")
+          .all();
+        for (const m of overdue) {
+          db.prepare(
+            `INSERT OR IGNORE INTO Alerts (id, property_id, room_id, category, dedupe_key, description, shortage_or_fault, priority, assigned_to, status, due_date)
+             VALUES (?, ?, ?, 'Overdue Maintenance', ?, ?, 'Overdue', 'URGENT', 'usr-tech', 'Open', date('now'))`
+          ).run(`ALT-${crypto.randomUUID().slice(0, 6)}`, m.property_id, m.room_id, `overdue-mnt:${m.id}`, `Overdue maintenance: ${m.title}`);
+        }
+        return sendJson(res, 200, { overdueCount: overdue.length });
+      }
+
+      if (pathname === '/api/ops/conversations/CONV-VILLA01/messages' && req.method === 'GET') {
+        const messages = db
+          .prepare(
+            `SELECT m.*, u.full_name as sender_name, u.department
+             FROM Messages m
+             JOIN Users u ON u.id = m.sender_id
+             WHERE m.conversation_id = 'CONV-VILLA01'
+             ORDER BY m.created_at ASC`
+          )
+          .all();
+        return sendJson(res, 200, { messages });
+      }
+
+      if (pathname === '/api/ops/conversations/CONV-VILLA01/messages' && req.method === 'POST') {
+        const { body } = await readBody(req);
+        if (!body || !String(body).trim()) return sendJson(res, 400, { error: 'Message body required' });
+        const id = `MSG-${crypto.randomUUID().slice(0, 8)}`;
+        db.prepare('INSERT INTO Messages (id, conversation_id, sender_id, body) VALUES (?, ?, ?, ?)').run(
+          id,
+          'CONV-VILLA01',
+          user.id,
+          String(body).trim()
+        );
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      // ================= SUPER ADMIN =================
+      if (pathname === '/api/super/dashboard' && req.method === 'GET') {
+        const totalProperties = db.prepare('SELECT COUNT(*) as c FROM Properties').get().c;
+        const unresolvedAlerts = db.prepare("SELECT COUNT(*) as c FROM Alerts WHERE status != 'Resolved'").get().c;
+        const properties = db
+          .prepare(
+            `SELECT p.*, u.full_name as manager_name, u.email as manager_email
+             FROM Properties p
+             LEFT JOIN Users u ON u.id = p.manager_id
+             ORDER BY p.id`
+          )
+          .all();
+        const alerts = db
+          .prepare(
+            `SELECT a.*, p.name as property_name, r.name as room_name, u.full_name as assigned_name
+             FROM Alerts a
+             JOIN Properties p ON p.id = a.property_id
+             LEFT JOIN Rooms r ON r.id = a.room_id
+             LEFT JOIN Users u ON u.id = a.assigned_to
+             ORDER BY a.created_at DESC`
+          )
+          .all();
+        const staff = db
+          .prepare(
+            `SELECT u.id, u.email, u.full_name, u.department, u.is_active, r.name as role_name, r.scope
+             FROM Users u
+             JOIN UserRoles ur ON ur.user_id = u.id
+             JOIN Roles r ON r.id = ur.role_id`
+          )
+          .all();
+        const auditLogs = db
+          .prepare(
+            `SELECT l.*, u.full_name FROM AuditLogs l LEFT JOIN Users u ON u.id = l.user_id ORDER BY l.created_at DESC LIMIT 25`
+          )
+          .all();
+
+        return sendJson(res, 200, {
+          kpis: { totalProperties, unresolvedAlerts, staffCount: staff.length },
+          properties,
+          alerts,
+          staff,
+          auditLogs,
+        });
+      }
+
+      if (pathname === '/api/super/properties' && req.method === 'POST') {
+        const { name, address, region, property_type, bedrooms, max_guests, nightly_rate_gbp } = await readBody(req);
+        if (!name || !address || !region) {
+          return sendJson(res, 400, { error: 'name, address, and region are required' });
+        }
+        const id = `VILLA-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        db.prepare(
+          `INSERT INTO Properties (id, slug, name, address, region, property_type, manager_id, bedrooms, max_guests, nightly_rate_gbp, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'usr-ops', ?, ?, ?, 'Available')`
+        ).run(id, `${slug}-${id.toLowerCase()}`, name, address, region, property_type || 'Country Estate', Number(bedrooms || 4), Number(max_guests || 8), Number(nightly_rate_gbp || 2000));
+        logAudit(user.id, 'PROPERTY_CREATE', 'Property', id, `Created ${name}`);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/super/properties/') && req.method === 'PATCH') {
+        const propId = pathname.split('/').pop();
+        const { nightly_rate_gbp, status, is_published } = await readBody(req);
+        db.prepare(
+          "UPDATE Properties SET nightly_rate_gbp = COALESCE(?, nightly_rate_gbp), status = COALESCE(?, status), is_published = COALESCE(?, is_published), updated_at = datetime('now') WHERE id = ?"
+        ).run(nightly_rate_gbp ?? null, status ?? null, is_published ?? null, propId);
+        logAudit(user.id, 'PROPERTY_UPDATE', 'Property', propId, `Updated property ${propId}`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/super/reservations' && req.method === 'GET') {
+        const reservations = db
+          .prepare(
+            `SELECT r.*, p.name as property_name, g.full_name as guest_name, g.email as guest_email
+             FROM Reservations r
+             JOIN Properties p ON p.id = r.property_id
+             JOIN Guests g ON g.id = r.guest_id
+             ORDER BY r.check_in DESC`
+          )
+          .all();
+        return sendJson(res, 200, { reservations });
+      }
+
+      if (pathname === '/api/super/reservations' && req.method === 'POST') {
+        const { property_id, guest_name, guest_email, check_in, check_out, guests_count, total_gbp, source } =
+          await readBody(req);
+        if (!property_id || !guest_name || !guest_email || !check_in || !check_out) {
+          return sendJson(res, 400, { error: 'Missing required reservation fields' });
+        }
+        const created = withTransaction(() => {
+          const overlap = db
+            .prepare(
+              `SELECT id FROM Reservations
+               WHERE property_id = ? AND status != 'Cancelled'
+                 AND check_in < ? AND check_out > ?`
+            )
+            .get(property_id, check_out, check_in);
+          if (overlap) {
+            throw new Error('DOUBLE_BOOKING');
+          }
+          let guest = db.prepare('SELECT id FROM Guests WHERE email = ?').get(guest_email);
+          if (!guest) {
+            const guestId = `GST-${crypto.randomUUID().slice(0, 8)}`;
+            db.prepare('INSERT INTO Guests (id, full_name, email) VALUES (?, ?, ?)').run(
+              guestId,
+              guest_name,
+              guest_email
+            );
+            guest = { id: guestId };
+          }
+          const resId = `RES-${crypto.randomUUID().slice(0, 8)}`;
+          db.prepare(
+            `INSERT INTO Reservations (id, property_id, guest_id, check_in, check_out, guests_count, total_gbp, source, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`
+          ).run(resId, property_id, guest.id, check_in, check_out, Number(guests_count || 2), Number(total_gbp || 0), source || 'Direct');
+          logAudit(user.id, 'RESERVATION_CREATE', 'Reservation', resId, `${property_id} (${check_in} to ${check_out})`);
+          return resId;
+        });
+        return sendJson(res, 201, { ok: true, id: created });
+      }
+
+      if (pathname.startsWith('/api/super/reservations/') && req.method === 'PATCH') {
+        const resId = pathname.split('/').pop();
+        const { status } = await readBody(req);
+        withTransaction(() => {
+          const existing = db.prepare('SELECT * FROM Reservations WHERE id = ?').get(resId);
+          if (!existing) throw new Error('NOT_FOUND');
+          db.prepare('UPDATE Reservations SET status = ? WHERE id = ?').run(status, resId);
+          if (status === 'Checked-Out') {
+            const room = db.prepare('SELECT id FROM Rooms WHERE property_id = ? LIMIT 1').get(existing.property_id);
+            if (room) {
+              db.prepare(
+                "INSERT INTO HousekeepingTasks (id, property_id, room_id, task_type, status, assigned_to, due_date) VALUES (?, ?, ?, 'Checkout Turnover', 'Pending', 'usr-hk', date('now'))"
+              ).run(`HK-${crypto.randomUUID().slice(0, 6)}`, existing.property_id, room.id);
+              db.prepare("UPDATE Rooms SET cleaning_status = 'Pending' WHERE id = ?").run(room.id);
+            }
+          }
+          logAudit(user.id, 'RESERVATION_STATUS', 'Reservation', resId, `Status -> ${status}`);
+        });
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/super/cms' && req.method === 'GET') {
+        const pages = db.prepare('SELECT * FROM CMSPages ORDER BY updated_at DESC').all();
+        return sendJson(res, 200, { pages });
+      }
+
+      if (pathname === '/api/super/cms' && req.method === 'POST') {
+        const { slug, title, content_json, status } = await readBody(req);
+        if (!slug || !title) return sendJson(res, 400, { error: 'slug and title required' });
+        const id = `CMS-${crypto.randomUUID().slice(0, 8)}`;
+        db.prepare(
+          `INSERT INTO CMSPages (id, slug, title, content_json, status)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(slug) DO UPDATE SET title = excluded.title, content_json = excluded.content_json, status = excluded.status, updated_at = datetime('now')`
+        ).run(id, slug, title, JSON.stringify(content_json ?? {}), status === 'published' ? 'published' : 'draft');
+        logAudit(user.id, 'CMS_UPDATE', 'CMSPage', slug, `Saved ${slug} (${status || 'draft'})`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/super/roles' && req.method === 'GET') {
+        const roles = db.prepare('SELECT * FROM Roles ORDER BY scope, name').all();
+        return sendJson(res, 200, { roles });
+      }
+
+      if (pathname.startsWith('/api/super/staff/') && pathname.endsWith('/status') && req.method === 'PATCH') {
+        const targetId = pathname.split('/')[4];
+        const { is_active } = await readBody(req);
+        db.prepare('UPDATE Users SET is_active = ? WHERE id = ?').run(is_active ? 1 : 0, targetId);
+        logAudit(user.id, 'STAFF_STATUS', 'User', targetId, `is_active -> ${is_active ? 1 : 0}`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname.startsWith('/api/super/staff/') && pathname.endsWith('/role') && req.method === 'PATCH') {
+        const targetId = pathname.split('/')[4];
+        const { role_id } = await readBody(req);
+        withTransaction(() => {
+          db.prepare('DELETE FROM UserRoles WHERE user_id = ?').run(targetId);
+          db.prepare('INSERT INTO UserRoles (user_id, role_id) VALUES (?, ?)').run(targetId, role_id);
+        });
+        logAudit(user.id, 'ROLE_CHANGE', 'User', targetId, `Assigned role ${role_id}`);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/super/reports/export' && req.method === 'GET') {
+        const props = db.prepare('SELECT id, name, region, bedrooms, max_guests, nightly_rate_gbp, status FROM Properties ORDER BY id').all();
+        const header = 'ID,Name,Region,Bedrooms,MaxGuests,NightlyRateGBP,Status';
+        const rows = props.map((p) => `${p.id},"${p.name}","${p.region}",${p.bedrooms},${p.max_guests},${p.nightly_rate_gbp},${p.status}`);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv',
+          'Content-Disposition': 'attachment; filename="aureva-portfolio-report.csv"',
+          'Access-Control-Allow-Origin': '*',
+        });
+        return res.end([header, ...rows].join('\n'));
+      }
+    }
+
+    return sendJson(res, 404, { error: 'Endpoint not found' });
+  } catch (err) {
+    if (err instanceof Error && err.message === 'INSUFFICIENT_STOCK') {
+      return sendJson(res, 409, { error: 'Insufficient available stock for atomic transfer' });
+    }
+    if (err instanceof Error && err.message === 'DOUBLE_BOOKING') {
+      return sendJson(res, 409, { error: 'Double booking prevented: property already reserved for these dates' });
+    }
+    return sendJson(res, 500, { error: err instanceof Error ? err.message : 'Internal server error' });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`AUREVA Dual Admin API running on http://localhost:${PORT}`);
+});

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { PublicLayout } from '@/layouts/PublicLayout';
+import { AdminLayout } from '@/layouts/AdminLayout';
 import { RouteLoader } from '@/components/common/RouteLoader';
 
 const HomePage = lazy(() =>
@@ -25,6 +26,12 @@ const RegisterPage = lazy(() =>
 const AdminPage = lazy(() =>
   import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
+const OperationsAdminPage = lazy(() =>
+  import('@/pages/admin/OperationsAdminPage').then((m) => ({ default: m.OperationsAdminPage }))
+);
+const SuperAdminPage = lazy(() =>
+  import('@/pages/admin/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage }))
+);
 const NotFoundPage = lazy(() =>
   import('@/pages/public/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -43,8 +50,15 @@ export const router = createBrowserRouter([
       { path: ROUTES.experiences, element: withSuspense(<ExperiencesPage />) },
       { path: ROUTES.login, element: withSuspense(<LoginPage />) },
       { path: ROUTES.register, element: withSuspense(<RegisterPage />) },
-      { path: ROUTES.admin.dashboard, element: withSuspense(<AdminPage />) },
       { path: '*', element: withSuspense(<NotFoundPage />) },
+    ],
+  },
+  {
+    element: <AdminLayout />,
+    children: [
+      { path: ROUTES.admin.dashboard, element: withSuspense(<AdminPage />) },
+      { path: '/admin/operations', element: withSuspense(<OperationsAdminPage />) },
+      { path: '/admin/super', element: withSuspense(<SuperAdminPage />) },
     ],
   },
 ]);
