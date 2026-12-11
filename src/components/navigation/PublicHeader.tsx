@@ -5,6 +5,7 @@ import { BRAND } from '@/constants/brand';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 import { AurevaLogo } from '@/components/common/AurevaLogo';
+import { clearGuestSession, getGuestSession } from '@/services/api/auth.api';
 
 const navLinks = [
   { label: 'Home', to: ROUTES.home },
@@ -14,11 +15,25 @@ const navLinks = [
 
 export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [guestSession, setGuestSession] = useState(() => getGuestSession());
   const { pathname } = useLocation();
 
   useEffect(() => {
     setMobileOpen(false);
+    setGuestSession(getGuestSession());
   }, [pathname]);
+
+  useEffect(() => {
+    const refreshSession = () => setGuestSession(getGuestSession());
+    window.addEventListener('aureva-guest-session-changed', refreshSession);
+    return () => window.removeEventListener('aureva-guest-session-changed', refreshSession);
+  }, []);
+
+  const handleSignOut = () => {
+    clearGuestSession();
+    setGuestSession(null);
+    setMobileOpen(false);
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -57,12 +72,30 @@ export function PublicHeader() {
         </nav>
 
         <div className="hidden items-center gap-4 lg:flex">
-          <Link
-            to={ROUTES.login}
-            className="text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
-          >
-            Sign In
-          </Link>
+          {guestSession ? (
+            <>
+              <span
+                className="max-w-48 truncate text-xs text-[#F4D9A0]"
+                title={guestSession.user.email}
+              >
+                {guestSession.user.email}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <Link
+              to={ROUTES.login}
+              className="text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
+            >
+              Sign In
+            </Link>
+          )}
           <Link
             to={ROUTES.villas}
             className="bg-[#C8792C] px-5 py-2.5 text-xs font-medium tracking-[0.1em] uppercase text-[#FAF6EE] transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13]"
@@ -100,12 +133,25 @@ export function PublicHeader() {
               </NavLink>
             ))}
             <div className="mt-2 flex flex-col gap-3">
-              <Link
-                to={ROUTES.login}
-                className="border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
-              >
-                Sign In
-              </Link>
+              {guestSession ? (
+                <>
+                  <p className="truncate text-center text-xs text-[#5B4632]">{guestSession.user.email}</p>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to={ROUTES.login}
+                  className="border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
+                >
+                  Sign In
+                </Link>
+              )}
               <Link
                 to={ROUTES.villas}
                 className="bg-[#171916] px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#F7F5EF]"

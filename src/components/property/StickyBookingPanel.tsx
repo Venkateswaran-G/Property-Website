@@ -1,10 +1,51 @@
 import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { differenceInCalendarDays } from 'date-fns';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import type { Villa } from '@/types/property';
+import { ROUTES } from '@/constants/routes';
 import { formatCurrencyGbp } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
+import { isGuestSignedIn } from '@/services/api/auth.api';
+
+interface PendingBooking {
+  villaId: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  specialRequests: string;
+}
+
+const PENDING_BOOKING_KEY = 'aureva_pending_booking';
+
+function readPendingBooking(villaId: string): PendingBooking | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_BOOKING_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingBooking;
+    return parsed && parsed.villaId === villaId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingBooking(pending: PendingBooking) {
+  try {
+    sessionStorage.setItem(PENDING_BOOKING_KEY, JSON.stringify(pending));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearPendingBooking() {
+  try {
+    sessionStorage.removeItem(PENDING_BOOKING_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export interface StickyBookingPanelProps {
   villa: Villa;
@@ -17,11 +58,15 @@ export function StickyBookingPanel({
   initialCheckIn = '',
   initialCheckOut = '',
 }: StickyBookingPanelProps) {
-  const [checkIn, setCheckIn] = useState(initialCheckIn);
-  const [checkOut, setCheckOut] = useState(initialCheckOut);
-  const [adults, setAdults] = useState(0);
-  const [children, setChildren] = useState(0);
-  const [specialRequests, setSpecialRequests] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [pendingBooking] = useState(() => readPendingBooking(villa.id));
+  const signedIn = isGuestSignedIn();
+  const [checkIn, setCheckIn] = useState(initialCheckIn || pendingBooking?.checkIn || '');
+  const [checkOut, setCheckOut] = useState(initialCheckOut || pendingBooking?.checkOut || '');
+  const [adults, setAdults] = useState(pendingBooking?.adults ?? 0);
+  const [children, setChildren] = useState(pendingBooking?.children ?? 0);
+  const [specialRequests, setSpecialRequests] = useState(pendingBooking?.specialRequests ?? '');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -37,6 +82,14 @@ export function StickyBookingPanel({
 
   const handleRequestBooking = () => {
     setValidationError(null);
+    if (!isGuestSignedIn()) {
+      savePendingBooking({ villaId: villa.id, checkIn, checkOut, adults, children, specialRequests });
+      const redirect = encodeURIComponent(location.pathname);
+      navigate(`${ROUTES.login}?redirect=${redirect}&reason=booking`, {
+        state: { from: location.pathname },
+      });
+      return;
+    }
     if (!checkIn || !checkOut) {
       setValidationError('Please select both arrival and departure dates.');
       return;
@@ -49,6 +102,7 @@ export function StickyBookingPanel({
       setValidationError(`Minimum stay for ${villa.name} is ${villa.minimumNights} nights.`);
       return;
     }
+    clearPendingBooking();
     setSubmittedRef(`AUR-${villa.id.slice(-2).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`);
   };
 
@@ -225,6 +279,19 @@ export function StickyBookingPanel({
           <Button variant="primary" size="lg" className="w-full" onClick={handleRequestBooking}>
             Request Direct Reservation
           </Button>
+
+          {!signedIn && (
+            <p className="text-center text-xs text-[#5B4632]">
+              Sign in required to book.{' '}
+              <Link
+                to={`${ROUTES.login}?redirect=${encodeURIComponent(location.pathname)}&reason=booking`}
+                className="font-medium text-[#171916] underline"
+              >
+                Sign in first
+              </Link>{' '}
+              — your dates will be kept.
+            </p>
+          )}
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-[#858B78]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#C6A46A]" aria-hidden="true" />

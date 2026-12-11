@@ -10,13 +10,14 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000
 
 /**
  * Centralised Axios instance for AUREVA backend communication.
- * Uses `withCredentials: true` so authentication relies on secure HTTP-only
- * session cookies managed by the backend rather than localStorage tokens.
+ * Authentication uses Bearer tokens returned by the API (stored client-side
+ * for the guest session), not cookies — so credentials are NOT sent. Sending
+ * them would make browsers reject the API's `Access-Control-Allow-Origin: *`
+ * responses and every request would fail with a network error.
  */
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
-  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -25,11 +26,12 @@ export const apiClient: AxiosInstance = axios.create({
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string; code?: string }>) => {
+  (error: AxiosError<{ message?: string; error?: string; code?: string }>) => {
     const normalized: ApiError = {
       status: error.response?.status ?? 0,
       message:
         error.response?.data?.message ||
+        error.response?.data?.error ||
         (error.code === 'ECONNABORTED'
           ? 'The request timed out. Please try again.'
           : 'Unable to reach the AUREVA service at this moment.'),

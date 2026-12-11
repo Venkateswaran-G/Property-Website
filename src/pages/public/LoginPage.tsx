@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,6 +7,12 @@ import { ROUTES } from '@/constants/routes';
 import { PageHead } from '@/components/common/PageHead';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { authApi, setGuestSession } from '@/services/api/auth.api';
+
+function safeRedirectPath(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return ROUTES.home;
+  return value;
+}
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address.'),
@@ -16,7 +22,14 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const [notice, setNotice] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = safeRedirectPath(searchParams.get('redirect'));
+  const bookingReason = searchParams.get('reason') === 'booking';
+  const [notice] = useState<string | null>(
+    bookingReason ? 'Please sign in to complete your reservation — you will return to the villa afterwards.' : null
+  );
+  const [error, setError] = useState<string | null>(null);
 
   const {
     register,
@@ -27,9 +40,22 @@ export function LoginPage() {
   });
 
   const onSubmit = async (values: LoginFormValues) => {
-    setNotice(
-      `Sign-in request validated for ${values.email}. Backend session authentication will be wired in Phase 4.`
-    );
+    setError(null);
+    try {
+      const session = await authApi.login(values);
+      if (!session?.token || !session?.user) {
+        throw new Error('Sign in failed. Please try again.');
+      }
+      setGuestSession(session);
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : ((err as { message?: string } | null)?.message ??
+            'Unable to sign in. Please check your email and password.');
+      setError(message);
+    }
   };
 
   return (
@@ -66,6 +92,12 @@ export function LoginPage() {
               {...register('password')}
             />
 
+            {error && (
+              <div role="alert" className="border border-red-300 bg-red-50 p-3 text-xs text-red-800">
+                {error}
+              </div>
+            )}
+
             {notice && (
               <div className="border border-[#C6A46A]/50 bg-[#F7F5EF] p-3 text-xs text-[#171916]">
                 {notice}
@@ -79,7 +111,10 @@ export function LoginPage() {
 
           <p className="mt-6 text-center text-xs text-[#343832]">
             New to AUREVA?{' '}
-            <Link to={ROUTES.register} className="font-medium text-[#171916] underline">
+            <Link
+              to={`${ROUTES.register}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`}
+              className="font-medium text-[#171916] underline"
+            >
               Create a guest account
             </Link>
           </p>

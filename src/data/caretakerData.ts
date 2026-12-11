@@ -62,10 +62,7 @@ export const CARETAKER_PROFILES: CaretakerProfile[] = [
         stock: [
           { id: 'v1-st-1', name: 'Bath Towels', category: 'Clothes & Linen', available: 16, required: 20, backup: 8, inLaundry: 6, laundrySentTime: '09:30 AM', laundryReturnEta: '01:30 PM (4 hrs)', unit: 'pcs' },
           { id: 'v1-st-2', name: 'Bedsheets (King)', category: 'Clothes & Linen', available: 12, required: 12, backup: 6, inLaundry: 4, laundrySentTime: '10:00 AM', laundryReturnEta: 'Tomorrow 10:00 AM (1 day)', unit: 'sets' },
-          { id: 'v1-st-3', name: 'Botanical Shampoo', category: 'Guest Amenities', available: 4, required: 10, backup: 2, unit: 'bottles' },
-          { id: 'v1-st-4', name: 'Toothbrush Kits', category: 'Guest Amenities', available: 8, required: 12, backup: 4, unit: 'kits' },
-          { id: 'v1-st-5', name: 'Toothpaste (Travel)', category: 'Guest Amenities', available: 6, required: 12, backup: 3, unit: 'tubes' },
-          { id: 'v1-st-6', name: 'Artisan Soap Bars', category: 'Guest Amenities', available: 14, required: 12, backup: 6, unit: 'bars' },
+          { id: 'v1-st-3', name: 'Guest Essentials (Shampoo, Brush, Paste & Soap)', category: 'Guest Amenities', available: 8, required: 12, backup: 4, unit: 'kits' },
           { id: 'v1-st-7', name: 'Floor Cleaner & Disinfectant', category: 'Cleaning Supplies', available: 3, required: 6, backup: 2, unit: 'bottles' },
           { id: 'v1-st-8', name: 'Laundry Detergent', category: 'Cleaning Supplies', available: 5, required: 5, backup: 3, unit: 'packs' },
         ],
@@ -87,8 +84,7 @@ export const CARETAKER_PROFILES: CaretakerProfile[] = [
         stock: [
           { id: 'v11-st-1', name: 'Bath Towels', category: 'Clothes & Linen', available: 12, required: 12, backup: 5, unit: 'pcs' },
           { id: 'v11-st-2', name: 'Bedsheets (King)', category: 'Clothes & Linen', available: 6, required: 8, backup: 2, unit: 'sets' },
-          { id: 'v11-st-3', name: 'Botanical Shampoo', category: 'Guest Amenities', available: 8, required: 8, backup: 3, unit: 'bottles' },
-          { id: 'v11-st-4', name: 'Toothbrush Kits', category: 'Guest Amenities', available: 4, required: 8, backup: 1, unit: 'kits' },
+          { id: 'v11-st-3', name: 'Guest Essentials (Shampoo, Brush, Paste & Soap)', category: 'Guest Amenities', available: 6, required: 8, backup: 2, unit: 'kits' },
           { id: 'v11-st-5', name: 'Floor Cleaner & Disinfectant', category: 'Cleaning Supplies', available: 4, required: 4, backup: 2, unit: 'bottles' },
         ],
         notesLog: [
@@ -118,10 +114,7 @@ export const CARETAKER_PROFILES: CaretakerProfile[] = [
         stock: [
           { id: 'v2-st-1', name: 'Bath Towels', category: 'Clothes & Linen', available: 14, required: 16, backup: 6, inLaundry: 5, laundrySentTime: '08:45 AM', laundryReturnEta: '02:45 PM (6 hrs)', unit: 'pcs' },
           { id: 'v2-st-2', name: 'Bedsheets (King)', category: 'Clothes & Linen', available: 10, required: 10, backup: 4, inLaundry: 3, laundrySentTime: '11:00 AM', laundryReturnEta: 'Tomorrow 11:00 AM (1 day)', unit: 'sets' },
-          { id: 'v2-st-3', name: 'Botanical Shampoo', category: 'Guest Amenities', available: 9, required: 10, backup: 4, unit: 'bottles' },
-          { id: 'v2-st-4', name: 'Toothbrush Kits', category: 'Guest Amenities', available: 10, required: 10, backup: 4, unit: 'kits' },
-          { id: 'v2-st-5', name: 'Toothpaste (Travel)', category: 'Guest Amenities', available: 5, required: 10, backup: 2, unit: 'tubes' },
-          { id: 'v2-st-6', name: 'Artisan Soap Bars', category: 'Guest Amenities', available: 12, required: 10, backup: 5, unit: 'bars' },
+          { id: 'v2-st-3', name: 'Guest Essentials (Shampoo, Brush, Paste & Soap)', category: 'Guest Amenities', available: 9, required: 10, backup: 4, unit: 'kits' },
           { id: 'v2-st-7', name: 'Floor Cleaner & Disinfectant', category: 'Cleaning Supplies', available: 4, required: 6, backup: 2, unit: 'bottles' },
         ],
         notesLog: [
@@ -143,9 +136,7 @@ export const CARETAKER_PROFILES: CaretakerProfile[] = [
         stock: [
           { id: 'v10-st-1', name: 'Bath Towels', category: 'Clothes & Linen', available: 12, required: 12, backup: 6, unit: 'pcs' },
           { id: 'v10-st-2', name: 'Pool Towels', category: 'Clothes & Linen', available: 5, required: 8, backup: 2, unit: 'pcs' },
-          { id: 'v10-st-3', name: 'Botanical Shampoo', category: 'Guest Amenities', available: 8, required: 8, backup: 4, unit: 'bottles' },
-          { id: 'v10-st-4', name: 'Toothbrush Kits', category: 'Guest Amenities', available: 8, required: 8, backup: 4, unit: 'kits' },
-          { id: 'v10-st-5', name: 'Artisan Soap Bars', category: 'Guest Amenities', available: 6, required: 8, backup: 2, unit: 'bars' },
+          { id: 'v10-st-3', name: 'Guest Essentials (Shampoo, Brush, Paste & Soap)', category: 'Guest Amenities', available: 8, required: 8, backup: 4, unit: 'kits' },
           { id: 'v10-st-6', name: 'Floor Cleaner & Disinfectant', category: 'Cleaning Supplies', available: 5, required: 5, backup: 2, unit: 'bottles' },
         ],
         notesLog: [
@@ -156,7 +147,7 @@ export const CARETAKER_PROFILES: CaretakerProfile[] = [
   },
 ];
 
-const STORAGE_KEY = 'aureva_caretaker_state_v2';
+const STORAGE_KEY = 'aureva_caretaker_state_v3';
 
 export function loadCaretakerProfiles(): CaretakerProfile[] {
   try {

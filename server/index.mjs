@@ -1,6 +1,6 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { db, initDatabase, verifyPassword, withTransaction } from './db.mjs';
+import { db, hashPassword, initDatabase, verifyPassword, withTransaction } from './db.mjs';
 import { authenticateRequest, getUserWithRoles, hasScope, revokeToken, signToken } from './auth.mjs';
 
 initDatabase();
@@ -64,7 +64,7 @@ const server = http.createServer(async (req, res) => {
     // Auth: Login
     if (pathname === '/api/auth/login' && req.method === 'POST') {
       const { email, password } = await readBody(req);
-      const user = db.prepare('SELECT * FROM Users WHERE email = ?').get(String(email || '').trim());
+      const user = db.prepare('SELECT * FROM Users WHERE email = ?').get(String(email || '').trim().toLowerCase());
       if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
         return sendJson(res, 401, { error: 'Invalid email or password' });
       }
@@ -72,6 +72,34 @@ const server = http.createServer(async (req, res) => {
       const token = signToken({ sub: user.id });
       logAudit(user.id, 'LOGIN', 'User', user.id, `Logged in as ${user.email}`);
       return sendJson(res, 200, { token, user: fullUser });
+    }
+
+    // Auth: Register (guest account — no staff roles, can sign in and book only)
+    if (pathname === '/api/auth/register' && req.method === 'POST') {
+      const { firstName, lastName, email, password } = await readBody(req);
+      const cleanFirst = String(firstName || '').trim();
+      const cleanLast = String(lastName || '').trim();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanPassword = String(password || '');
+      if (!cleanFirst || !cleanLast || !cleanEmail || cleanPassword.length < 8) {
+        return sendJson(res, 400, {
+          error: 'First name, last name, email and a password of at least 8 characters are required',
+        });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return sendJson(res, 400, { error: 'Please enter a valid email address' });
+      }
+      const existing = db.prepare('SELECT id FROM Users WHERE email = ?').get(cleanEmail);
+      if (existing) {
+        return sendJson(res, 409, { error: 'An account with this email already exists. Please sign in instead.' });
+      }
+      const id = `usr-guest-${crypto.randomUUID().slice(0, 8)}`;
+      db.prepare('INSERT INTO Users (id, email, password_hash, full_name, department, is_active) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, cleanEmail, hashPassword(cleanPassword), `${cleanFirst} ${cleanLast}`, 'Guest', 1);
+      const fullUser = getUserWithRoles(id);
+      const token = signToken({ sub: id });
+      logAudit(id, 'REGISTER', 'User', id, `Guest account created for ${cleanEmail}`);
+      return sendJson(res, 201, { token, user: fullUser });
     }
 
     // Auth: Me
@@ -356,7 +384,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname.startsWith('/api/ops/alerts/') && req.method === 'PATCH') {
         const alertId = pathname.split('/').pop();
         const { status } = await readBody(req);
-        db.prepare('UPDATE Alerts SET status = ? WHERE id = ?').run(status, alertId);
+        db.prepare("UPDATE Alerts SET status = ?, created_at = datetime('now') WHERE id = ?").run(status, alertId);
         logAudit(user.id, 'ALERT_UPDATE', 'Alert', alertId, `Status -> ${status}`);
         return sendJson(res, 200, { ok: true });
       }
@@ -820,6 +848,13 @@ const server = http.createServer(async (req, res) => {
         if (!property_id || !guest_name || !guest_email || !check_in || !check_out) {
           return sendJson(res, 400, { error: 'Missing required reservation fields' });
         }
+        const nights = Math.round((new Date(check_out) - new Date(check_in)) / 86400000);
+        if (!Number.isFinite(nights) || nights < 1) {
+          return sendJson(res, 400, { error: 'Check-out must be after check-in' });
+        }
+        if (source && !['Direct', 'OTA'].includes(source)) {
+          return sendJson(res, 400, { error: 'Source must be Direct or OTA' });
+        }
         const created = withTransaction(() => {
           const overlap = db
             .prepare(
@@ -854,22 +889,91 @@ const server = http.createServer(async (req, res) => {
 
       if (pathname.startsWith('/api/super/reservations/') && req.method === 'PATCH') {
         const resId = pathname.split('/').pop();
-        const { status } = await readBody(req);
+        const { status, property_id, guest_name, guest_email, check_in, check_out, guests_count, total_gbp, source } =
+          await readBody(req);
+        if (
+          status !== undefined &&
+          !['Pending', 'Confirmed', 'Checked-In', 'Checked-Out', 'Cancelled'].includes(status)
+        ) {
+          return sendJson(res, 400, { error: 'Invalid reservation status' });
+        }
+        if (source !== undefined && !['Direct', 'OTA'].includes(source)) {
+          return sendJson(res, 400, { error: 'Source must be Direct or OTA' });
+        }
         withTransaction(() => {
           const existing = db.prepare('SELECT * FROM Reservations WHERE id = ?').get(resId);
           if (!existing) throw new Error('NOT_FOUND');
-          db.prepare('UPDATE Reservations SET status = ? WHERE id = ?').run(status, resId);
-          if (status === 'Checked-Out') {
-            const room = db.prepare('SELECT id FROM Rooms WHERE property_id = ? LIMIT 1').get(existing.property_id);
+          const effProperty = property_id ?? existing.property_id;
+          const effIn = check_in ?? existing.check_in;
+          const effOut = check_out ?? existing.check_out;
+          const nights = Math.round((new Date(effOut) - new Date(effIn)) / 86400000);
+          if (!Number.isFinite(nights) || nights < 1) throw new Error('INVALID_DATES');
+          const effStatus = status ?? existing.status;
+          if (effStatus !== 'Cancelled') {
+            const overlap = db
+              .prepare(
+                `SELECT id FROM Reservations
+                 WHERE property_id = ? AND status != 'Cancelled' AND id != ?
+                   AND check_in < ? AND check_out > ?`
+              )
+              .get(effProperty, resId, effOut, effIn);
+            if (overlap) throw new Error('DOUBLE_BOOKING');
+          }
+          let effGuestId = existing.guest_id;
+          if (guest_email !== undefined || guest_name !== undefined) {
+            const currentGuest = db.prepare('SELECT * FROM Guests WHERE id = ?').get(existing.guest_id);
+            const targetEmail = (
+              guest_email !== undefined ? String(guest_email).trim().toLowerCase() : currentGuest?.email
+            ) || null;
+            let guest = targetEmail ? db.prepare('SELECT * FROM Guests WHERE email = ?').get(targetEmail) : null;
+            if (!guest && targetEmail) {
+              const guestId = `GST-${crypto.randomUUID().slice(0, 8)}`;
+              db.prepare('INSERT INTO Guests (id, full_name, email) VALUES (?, ?, ?)').run(
+                guestId,
+                guest_name ? String(guest_name).trim() : currentGuest?.full_name || 'Guest',
+                targetEmail
+              );
+              guest = { id: guestId };
+            } else if (guest && guest_name !== undefined && String(guest_name).trim()) {
+              db.prepare('UPDATE Guests SET full_name = ? WHERE id = ?').run(String(guest_name).trim(), guest.id);
+            }
+            if (guest) effGuestId = guest.id;
+          }
+          db.prepare(
+            `UPDATE Reservations
+             SET property_id = ?, guest_id = ?, check_in = ?, check_out = ?, guests_count = ?, total_gbp = ?, source = ?, status = ?
+             WHERE id = ?`
+          ).run(
+            effProperty,
+            effGuestId,
+            effIn,
+            effOut,
+            Number(guests_count ?? existing.guests_count),
+            Number(total_gbp ?? existing.total_gbp),
+            source ?? existing.source,
+            effStatus,
+            resId
+          );
+          if (effStatus === 'Checked-Out' && existing.status !== 'Checked-Out') {
+            const room = db.prepare('SELECT id FROM Rooms WHERE property_id = ? LIMIT 1').get(effProperty);
             if (room) {
               db.prepare(
                 "INSERT INTO HousekeepingTasks (id, property_id, room_id, task_type, status, assigned_to, due_date) VALUES (?, ?, ?, 'Checkout Turnover', 'Pending', 'usr-hk', date('now'))"
-              ).run(`HK-${crypto.randomUUID().slice(0, 6)}`, existing.property_id, room.id);
+              ).run(`HK-${crypto.randomUUID().slice(0, 6)}`, effProperty, room.id);
               db.prepare("UPDATE Rooms SET cleaning_status = 'Pending' WHERE id = ?").run(room.id);
             }
           }
-          logAudit(user.id, 'RESERVATION_STATUS', 'Reservation', resId, `Status -> ${status}`);
+          logAudit(user.id, 'RESERVATION_STATUS', 'Reservation', resId, `Updated -> ${effStatus} (${effIn} to ${effOut})`);
         });
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname.startsWith('/api/super/reservations/') && req.method === 'DELETE') {
+        const resId = pathname.split('/').pop();
+        const existing = db.prepare('SELECT * FROM Reservations WHERE id = ?').get(resId);
+        if (!existing) return sendJson(res, 404, { error: 'Booking not found' });
+        db.prepare('DELETE FROM Reservations WHERE id = ?').run(resId);
+        logAudit(user.id, 'RESERVATION_DELETE', 'Reservation', resId, `Deleted ${existing.check_in} to ${existing.check_out}`);
         return sendJson(res, 200, { ok: true });
       }
 
@@ -894,6 +998,112 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/super/roles' && req.method === 'GET') {
         const roles = db.prepare('SELECT * FROM Roles ORDER BY scope, name').all();
         return sendJson(res, 200, { roles });
+      }
+
+      if (pathname === '/api/super/users' && req.method === 'GET') {
+        const rows = db
+          .prepare(
+            `SELECT u.id, u.email, u.full_name, u.department, u.is_active, u.created_at,
+                    GROUP_CONCAT(r.id) AS role_ids, GROUP_CONCAT(r.name) AS role_names, GROUP_CONCAT(r.scope) AS role_scopes
+             FROM Users u
+             LEFT JOIN UserRoles ur ON ur.user_id = u.id
+             LEFT JOIN Roles r ON r.id = ur.role_id
+             GROUP BY u.id
+             ORDER BY u.full_name`
+          )
+          .all();
+        const users = rows.map((r) => ({
+          ...r,
+          role_ids: r.role_ids ? r.role_ids.split(',') : [],
+          role_names: r.role_names ? r.role_names.split(',') : [],
+          role_scopes: r.role_scopes ? r.role_scopes.split(',') : [],
+        }));
+        return sendJson(res, 200, { users });
+      }
+
+      if (pathname === '/api/super/users' && req.method === 'POST') {
+        const { full_name, email, password, department, role_id } = await readBody(req);
+        const cleanName = String(full_name || '').trim();
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        const cleanPassword = String(password || '');
+        if (!cleanName || !cleanEmail || cleanPassword.length < 8) {
+          return sendJson(res, 400, {
+            error: 'Full name, email and a password of at least 8 characters are required',
+          });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          return sendJson(res, 400, { error: 'Please enter a valid email address' });
+        }
+        if (db.prepare('SELECT id FROM Users WHERE email = ?').get(cleanEmail)) {
+          return sendJson(res, 409, { error: 'An account with this email already exists' });
+        }
+        if (role_id && !db.prepare('SELECT id FROM Roles WHERE id = ?').get(role_id)) {
+          return sendJson(res, 400, { error: 'Invalid role' });
+        }
+        const id = `usr-${crypto.randomUUID().slice(0, 8)}`;
+        withTransaction(() => {
+          db.prepare('INSERT INTO Users (id, email, password_hash, full_name, department, is_active) VALUES (?, ?, ?, ?, ?, 1)').run(
+            id,
+            cleanEmail,
+            hashPassword(cleanPassword),
+            cleanName,
+            String(department || '').trim() || 'Guest'
+          );
+          if (role_id) {
+            db.prepare('INSERT INTO UserRoles (user_id, role_id) VALUES (?, ?)').run(id, role_id);
+          }
+        });
+        logAudit(user.id, 'USER_CREATE', 'User', id, `Created ${cleanEmail}`);
+        return sendJson(res, 201, { ok: true, id });
+      }
+
+      if (pathname.startsWith('/api/super/users/') && req.method === 'PATCH') {
+        const targetId = pathname.split('/').pop();
+        const { full_name, email, department, is_active, password, role_id } = await readBody(req);
+        const existing = db.prepare('SELECT * FROM Users WHERE id = ?').get(targetId);
+        if (!existing) return sendJson(res, 404, { error: 'User not found' });
+        if (is_active !== undefined && targetId === user.id && !is_active) {
+          return sendJson(res, 400, { error: 'You cannot deactivate your own account' });
+        }
+        let cleanEmail = existing.email;
+        if (email !== undefined) {
+          cleanEmail = String(email).trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return sendJson(res, 400, { error: 'Please enter a valid email address' });
+          }
+          if (db.prepare('SELECT id FROM Users WHERE email = ? AND id != ?').get(cleanEmail, targetId)) {
+            return sendJson(res, 409, { error: 'An account with this email already exists' });
+          }
+        }
+        if (password !== undefined && String(password).length > 0 && String(password).length < 8) {
+          return sendJson(res, 400, { error: 'Password must be at least 8 characters' });
+        }
+        if (role_id !== undefined && role_id !== null && !db.prepare('SELECT id FROM Roles WHERE id = ?').get(role_id)) {
+          return sendJson(res, 400, { error: 'Invalid role' });
+        }
+        withTransaction(() => {
+          db.prepare(
+            `UPDATE Users
+             SET full_name = COALESCE(?, full_name), email = ?, department = COALESCE(?, department),
+                 is_active = COALESCE(?, is_active), password_hash = COALESCE(?, password_hash)
+             WHERE id = ?`
+          ).run(
+            full_name !== undefined ? String(full_name).trim() || null : null,
+            cleanEmail,
+            department !== undefined ? String(department).trim() || null : null,
+            is_active === undefined ? null : is_active ? 1 : 0,
+            password ? hashPassword(String(password)) : null,
+            targetId
+          );
+          if (role_id !== undefined) {
+            db.prepare('DELETE FROM UserRoles WHERE user_id = ?').run(targetId);
+            if (role_id) {
+              db.prepare('INSERT INTO UserRoles (user_id, role_id) VALUES (?, ?)').run(targetId, role_id);
+            }
+          }
+        });
+        logAudit(user.id, 'USER_UPDATE', 'User', targetId, `Updated ${cleanEmail}`);
+        return sendJson(res, 200, { ok: true });
       }
 
       if (pathname.startsWith('/api/super/staff/') && pathname.endsWith('/status') && req.method === 'PATCH') {
@@ -935,6 +1145,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (err instanceof Error && err.message === 'DOUBLE_BOOKING') {
       return sendJson(res, 409, { error: 'Double booking prevented: property already reserved for these dates' });
+    }
+    if (err instanceof Error && err.message === 'NOT_FOUND') {
+      return sendJson(res, 404, { error: 'Resource not found' });
+    }
+    if (err instanceof Error && err.message === 'INVALID_DATES') {
+      return sendJson(res, 400, { error: 'Check-out must be after check-in' });
     }
     return sendJson(res, 500, { error: err instanceof Error ? err.message : 'Internal server error' });
   }

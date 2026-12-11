@@ -275,4 +275,108 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+
+  // Super Admin — Users maintenance
+  getSuperUsers: () =>
+    request<{ users: SuperUser[] }>('/super/users'),
+  createSuperUser: (payload: {
+    full_name: string;
+    email: string;
+    password: string;
+    department?: string;
+    role_id?: string;
+  }) =>
+    request<{ ok: true; id: string }>('/super/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateSuperUser: (
+    id: string,
+    payload: {
+      full_name?: string;
+      email?: string;
+      department?: string;
+      is_active?: boolean;
+      password?: string;
+      role_id?: string | null;
+    }
+  ) =>
+    request<{ ok: true }>(`/super/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getSuperRoles: () => request<{ roles: SuperRole[] }>('/super/roles'),
+
+  // Super Admin — Bookings maintenance
+  getSuperReservations: () => request<{ reservations: SuperReservation[] }>('/super/reservations'),
+  createSuperReservation: (payload: {
+    property_id: string;
+    guest_name: string;
+    guest_email: string;
+    check_in: string;
+    check_out: string;
+    guests_count: number;
+    total_gbp: number;
+    source: string;
+  }) =>
+    request<{ ok: true; id: string }>('/super/reservations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateSuperReservation: (
+    id: string,
+    payload: {
+      property_id?: string;
+      guest_name?: string;
+      guest_email?: string;
+      check_in?: string;
+      check_out?: string;
+      guests_count?: number;
+      total_gbp?: number;
+      source?: string;
+      status?: string;
+    }
+  ) =>
+    request<{ ok: true }>(`/super/reservations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteSuperReservation: (id: string) =>
+    request<{ ok: true }>(`/super/reservations/${id}`, { method: 'DELETE' }),
 };
+
+export interface SuperUser {
+  id: string;
+  email: string;
+  full_name: string;
+  department: string | null;
+  is_active: number;
+  created_at: string;
+  role_ids: string[];
+  role_names: string[];
+  role_scopes: string[];
+}
+
+export interface SuperRole {
+  id: string;
+  name: string;
+  scope: string;
+  description: string | null;
+}
+
+export interface SuperReservation {
+  id: string;
+  property_id: string;
+  guest_id: string;
+  check_in: string;
+  check_out: string;
+  guests_count: number;
+  total_gbp: number;
+  paid_gbp?: number;
+  source: string;
+  status: string;
+  created_at?: string;
+  property_name: string;
+  guest_name: string;
+  guest_email: string;
+}
