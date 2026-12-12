@@ -86,7 +86,7 @@ export function SuperRolesPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Super Admin · System
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Roles &amp; Permissions</h1>
@@ -119,7 +119,7 @@ export function SuperRolesPage() {
             { label: 'Assignments', value: String(data.rolePermissions.length), sub: 'Role → permission grants' },
           ].map((card) => (
             <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-              <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
               <p className="mt-2 font-editorial text-3xl text-[#241B13]">{card.value}</p>
               <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
             </div>
@@ -145,7 +145,7 @@ export function SuperRolesPage() {
                 {modules.map((module) => (
                   <Fragment key={module}>
                     <tr className="bg-[#FAF6EE]">
-                      <td colSpan={data.roles.length + 1} className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C8792C]">
+                      <td colSpan={data.roles.length + 1} className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A5A17]">
                         {module}
                       </td>
                     </tr>

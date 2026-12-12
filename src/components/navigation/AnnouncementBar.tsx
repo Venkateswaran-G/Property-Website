@@ -14,7 +14,7 @@ export function AnnouncementBar() {
         </span>
         <Link
           to={ROUTES.villas}
-          className="inline-flex items-center gap-1 font-medium text-[#F4D9A0] underline decoration-[#C8792C] underline-offset-4 hover:text-[#C8792C] transition-colors"
+          className="inline-flex items-center gap-1 font-medium text-[#F4D9A0] underline decoration-[#C8792C] underline-offset-4 hover:text-[#9A5A17] transition-colors"
         >
           View Residences <ArrowRight className="h-3 w-3" aria-hidden="true" />
         </Link>

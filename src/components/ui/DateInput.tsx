@@ -188,7 +188,7 @@ export function DateInput({ id, value, onChange, min, disabledRanges, className 
           onClick={() => (open ? setOpen(false) : openCalendar())}
           aria-expanded={open}
           aria-label="Open calendar picker"
-          className="absolute right-2.5 cursor-pointer text-[#5B4632] hover:text-[#C8792C]"
+          className="absolute right-1 flex h-9 w-9 cursor-pointer items-center justify-center text-[#5B4632] hover:text-[#9A5A17]"
         >
           <Calendar className="h-4 w-4" aria-hidden="true" />
         </button>

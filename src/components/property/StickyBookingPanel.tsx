@@ -8,6 +8,7 @@ import { formatCurrencyGbp } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
 import {
+  clearGuestSession,
   createGuestBooking,
   getGuestSession,
   getPublicAvailability,
@@ -197,6 +198,25 @@ export function StickyBookingPanel({
       clearPendingBooking();
       setSubmittedRef(created.id);
     } catch (err) {
+      const status = (err as { status?: number } | null)?.status;
+      if (status === 401) {
+        // Session expired: keep the entered dates and send the guest to sign in again.
+        savePendingBooking({
+          villaId: villa.id,
+          checkIn,
+          checkOut,
+          checkInTime,
+          checkOutTime,
+          adults,
+          children,
+          specialRequests,
+        });
+        clearGuestSession();
+        navigate(`${ROUTES.login}?redirect=${encodeURIComponent(location.pathname)}&reason=booking`, {
+          state: { from: location.pathname },
+        });
+        return;
+      }
       setValidationError(
         err instanceof Error
           ? err.message

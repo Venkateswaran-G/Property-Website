@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Play, Quote } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
@@ -13,6 +14,27 @@ import { VillaSearchBar } from '@/components/property/VillaSearchBar';
 export function HomePage() {
   const { villas } = useVillas();
   const featuredVillas = villas.filter((v) => v.featured).slice(0, 4);
+  const walkthroughVideoRef = useRef<HTMLVideoElement>(null);
+
+  // Play the walkthrough video only while it is on screen (saves bandwidth and main-thread work on load).
+  useEffect(() => {
+    const video = walkthroughVideoRef.current;
+    if (!video || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
@@ -23,33 +45,40 @@ export function HomePage() {
       />
 
       {/* 1. Full-Screen Cinematic Hero */}
-      <section className="relative flex min-h-[88vh] items-end bg-[#241B13] text-[#FAF6EE]">
+      <section className="relative flex min-h-[88vh] items-end bg-[#18271D] text-[#F5F0E7]">
         <img
-          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2200&q=85"
-          alt="Ashbourne Manor private Cotswold estate at dusk"
-          className="absolute inset-0 h-full w-full object-cover opacity-70"
+          src="/images/hero/mediterranean-villa-1600.jpg"
+          srcSet="/images/hero/mediterranean-villa-800.jpg 800w, /images/hero/mediterranean-villa-1200.jpg 1200w, /images/hero/mediterranean-villa-1600.jpg 1600w"
+          sizes="100vw"
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          alt="Mediterranean villa pool courtyard with arched terrace at golden hour"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#241B13] via-[#5B4632]/50 to-[#241B13]/35"
+          className="absolute inset-0 bg-gradient-to-t from-[#18271D]/55 via-[#18271D]/10 to-[#18271D]/15"
+        />
+        {/* Gold divider between the header and the hero image (homepage only) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 z-20 h-[3px] bg-gradient-to-r from-transparent via-[#D5B77A] to-transparent shadow-[0_1px_10px_rgba(213,183,122,0.55)]"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pb-24">
-          <p className="text-xs font-medium tracking-[0.22em] uppercase text-[#F4D9A0]">
-            United Kingdom · Private Collection of {BRAND.collectionSize} Residences
-          </p>
-          <h1 className="mt-4 max-w-3xl font-editorial text-4xl leading-[1.08] font-normal text-[#F4D9A0] sm:text-6xl lg:text-7xl">
-            A Private World, Beyond the Ordinary.
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-[#FAF6EE]/90 sm:text-lg">
-            Eighteen architectural sanctuaries across the Cotswolds, Cornwall, the Scottish
-            Highlands, and Mayfair—prepared with private-estate discretion and tailored concierge
-            care.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="absolute inset-x-0 top-0 z-10">
+          <div className="mx-auto w-full max-w-7xl px-4 pt-20 sm:px-6 sm:pt-24 lg:px-8">
+            <p className="inline-block rounded-2xl border border-[#D5B77A]/40 bg-[#18271D]/55 px-5 py-2.5 font-sans text-sm font-bold tracking-[0.22em] uppercase text-[#EAD9AE] shadow-[0_14px_34px_-14px_rgba(24,39,29,0.65)] backdrop-blur-md sm:rounded-full sm:text-base">
+              United Kingdom · Private Collection of {BRAND.collectionSize} Residences
+            </p>
+          </div>
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+          <div className="flex flex-wrap items-center gap-4">
             <Link
               to={ROUTES.villas}
-              className="inline-flex items-center gap-2 bg-[#C8792C] px-7 py-4 text-xs font-medium tracking-[0.14em] uppercase text-[#FAF6EE] transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13]"
+              className="inline-flex items-center gap-2 bg-gradient-to-br from-[#FBE8AC] via-[#EFAE2E] to-[#C96A0A] px-7 py-4 text-xs font-semibold tracking-[0.14em] uppercase text-[#29251F] shadow-[0_18px_38px_-12px_rgba(201,106,10,0.5)] ring-1 ring-[#FFE9B8]/60 transition-all duration-300 hover:-translate-y-0.5 hover:from-[#FFF3C4] hover:via-[#FFC84D] hover:to-[#E8890C] hover:text-[#29251F] hover:shadow-[0_22px_44px_-12px_rgba(201,106,10,0.55)]"
             >
               <span>Explore the Collection</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -66,18 +95,18 @@ export function HomePage() {
       {/* 3. Featured Villa Collection */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal>
-          <div className="flex flex-col justify-between gap-6 border-b border-[#E7E3DA] pb-8 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-6 border-b border-[#DCC8AD] pb-8 md:flex-row md:items-end">
             <div>
-              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
+              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#77644F]">
                 The Collection
               </p>
-              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#171916] sm:text-5xl">
+              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#29251F] sm:text-5xl">
                 Featured Private Residences
               </h2>
             </div>
             <Link
               to={ROUTES.villas}
-              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#171916] underline decoration-[#C6A46A] underline-offset-8 hover:text-[#C6A46A] transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#18271D] underline decoration-[#D5B77A] underline-offset-8 transition-colors hover:text-[#77644F]"
             >
               View All Residences <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -94,18 +123,18 @@ export function HomePage() {
       </section>
 
       {/* 4. Interactive Video Walkthrough Introduction */}
-      <section className="bg-[#5B4632] py-20 text-[#FAF6EE] lg:py-28">
+      <section className="bg-[#18271D] py-20 text-[#F5F0E7] lg:py-28">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-6">
             <Reveal>
-              <div className="inline-flex items-center gap-2 border border-[#F4D9A0]/45 bg-[#241B13]/35 px-3 py-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#F4D9A0]">
+              <div className="inline-flex items-center gap-2 border border-[#D5B77A]/50 bg-[#F5F0E7]/10 px-3 py-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#D5B77A]">
                 <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                 Real-Time 3D Walkthrough
               </div>
-              <h2 className="mt-5 font-editorial text-3xl leading-tight font-normal text-[#F4D9A0] sm:text-5xl">
+              <h2 className="mt-5 font-editorial text-3xl leading-tight font-normal text-[#D5B77A] sm:text-5xl">
                 Step Inside Every Suite Before You Arrive.
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-[#FAF6EE]/90">
+              <p className="mt-5 text-base leading-relaxed text-[#F5F0E7]/90">
                 Static photographs rarely capture how an estate flows from morning orangery to
                 garden terrace. AUREVA’s real-time 3D villa exploration lets you walk naturally
                 between rooms and floors at your own pace.
@@ -113,14 +142,14 @@ export function HomePage() {
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link
                   to={ROUTES.villaDetail('ashbourne-manor-cotswolds')}
-                  className="inline-flex items-center gap-2 bg-[#C8792C] px-7 py-4 text-xs font-medium tracking-[0.14em] uppercase text-[#FAF6EE] transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13]"
+                  className="inline-flex items-center gap-2 bg-gradient-to-br from-[#FBE8AC] via-[#EFAE2E] to-[#C96A0A] px-7 py-4 text-xs font-semibold tracking-[0.14em] uppercase text-[#29251F] shadow-[0_18px_38px_-12px_rgba(201,106,10,0.5)] ring-1 ring-[#FFE9B8]/60 transition-all duration-300 hover:-translate-y-0.5 hover:from-[#FFF3C4] hover:via-[#FFC84D] hover:to-[#E8890C] hover:text-[#29251F] hover:shadow-[0_22px_44px_-12px_rgba(201,106,10,0.55)]"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   <span>Explore Ashbourne in 3D</span>
                 </Link>
                 <Link
                   to={ROUTES.villaDetail('ashbourne-manor-cotswolds')}
-                  className="inline-flex items-center gap-2 border border-[#F4D9A0]/45 px-6 py-4 text-xs font-medium tracking-[0.12em] uppercase text-[#F4D9A0] hover:bg-[#241B13]/40 transition-colors"
+                  className="inline-flex items-center gap-2 border border-[#D5B77A]/60 px-6 py-4 text-xs font-medium tracking-[0.12em] uppercase text-[#F5F0E7] transition-colors hover:bg-[#F5F0E7]/10"
                 >
                   View Villa Details
                 </Link>
@@ -130,14 +159,15 @@ export function HomePage() {
 
           <div className="lg:col-span-6">
             <Reveal delay={0.1}>
-              <div className="relative overflow-hidden rounded-2xl border border-[#F4D9A0]/30 bg-[#241B13]/40 p-3 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.4)]">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#241B13]">
+              <div className="relative overflow-hidden rounded-2xl border border-[#D5B77A]/35 bg-[#F5F0E7]/10 p-3 shadow-[0_20px_50px_-12px_rgba(24,39,29,0.45)]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#18271D]">
                   <video
-                    autoPlay
+                    ref={walkthroughVideoRef}
                     loop
                     muted
                     playsInline
-                    poster="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85"
+                    preload="none"
+                    poster="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80"
                     className="h-full w-full object-cover"
                   >
                     <source
@@ -149,9 +179,9 @@ export function HomePage() {
                 <Link
                   to={ROUTES.villaDetail('ashbourne-manor-cotswolds')}
                   aria-label="Launch Ashbourne Manor 3D exploration"
-                  className="absolute inset-0 flex items-center justify-center bg-[#241B13]/20 transition-colors hover:bg-[#241B13]/40"
+                  className="absolute inset-0 flex items-center justify-center bg-[#18271D]/20 transition-colors hover:bg-[#18271D]/35"
                 >
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#F4D9A0] bg-[#241B13]/85 text-[#F4D9A0] shadow-lg transition-transform duration-300 hover:scale-110">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D5B77A] bg-[#18271D]/85 text-[#D5B77A] shadow-lg transition-transform duration-300 hover:scale-110">
                     <Play className="ml-0.5 h-6 w-6" aria-hidden="true" />
                   </span>
                 </Link>
@@ -164,18 +194,18 @@ export function HomePage() {
       {/* 5. Curated Experiences */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal>
-          <div className="flex flex-col justify-between gap-6 border-b border-[#E7E3DA] pb-8 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-6 border-b border-[#DCC8AD] pb-8 md:flex-row md:items-end">
             <div>
-              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
+              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#77644F]">
                 Bespoke Concierge
               </p>
-              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#171916] sm:text-5xl">
+              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#29251F] sm:text-5xl">
                 Curated Experiences
               </h2>
             </div>
             <Link
               to={ROUTES.experiences}
-              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#171916] underline decoration-[#C6A46A] underline-offset-8 hover:text-[#C6A46A] transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#18271D] underline decoration-[#D5B77A] underline-offset-8 transition-colors hover:text-[#77644F]"
             >
               All Experiences <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -185,7 +215,7 @@ export function HomePage() {
         <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {CURATED_EXPERIENCES.map((exp, idx) => (
             <Reveal key={exp.id} delay={idx * 0.05}>
-              <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] shadow-[0_10px_30px_-10px_rgba(36,27,19,0.12)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#5B4632] hover:shadow-[0_22px_45px_-12px_rgba(36,27,19,0.22)]">
+              <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCC8AD] bg-[#FFFFFF] shadow-[0_10px_30px_-10px_rgba(24,39,29,0.14)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#B9975B] hover:shadow-[0_22px_45px_-12px_rgba(24,39,29,0.22)]">
                 <LuxuryImage
                   src={exp.image}
                   alt={exp.title}
@@ -193,11 +223,11 @@ export function HomePage() {
                   className="transition-transform duration-700 group-hover:scale-[1.03]"
                 />
                 <div className="flex flex-1 flex-col p-5">
-                  <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#858B78]">
+                  <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#77644F]">
                     {exp.category} · {exp.duration}
                   </p>
-                  <h3 className="mt-2 font-editorial text-2xl text-[#171916]">{exp.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#343832]">{exp.description}</p>
+                  <h3 className="mt-2 font-editorial text-2xl text-[#29251F]">{exp.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#49372B]">{exp.description}</p>
                 </div>
               </article>
             </Reveal>
@@ -206,14 +236,14 @@ export function HomePage() {
       </section>
 
       {/* 7. Guest Testimonials */}
-      <section className="border-t border-[#E0D4BE] bg-[#EFE7D8] py-20 lg:py-24">
+      <section className="border-t border-[#DCC8AD] bg-[#F5F0E7] py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="text-center">
-              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#858B78]">
+              <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#77644F]">
                 Guest Reflections
               </p>
-              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#171916] sm:text-5xl">
+              <h2 className="mt-2 font-editorial text-3xl font-normal text-[#29251F] sm:text-5xl">
                 Words from Recent Stays
               </h2>
             </div>
@@ -222,18 +252,18 @@ export function HomePage() {
           <div className="mt-12 grid gap-8 md:grid-cols-3">
             {TESTIMONIALS_DATA.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
-                <blockquote className="flex h-full flex-col justify-between rounded-2xl border border-[#E0D4BE] bg-[#FFFFFF] p-8 shadow-[0_10px_30px_-10px_rgba(36,27,19,0.12)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(36,27,19,0.18)]">
+                <blockquote className="flex h-full flex-col justify-between rounded-2xl border border-[#DCC8AD] bg-[#FFFFFF] p-8 shadow-[0_10px_30px_-10px_rgba(24,39,29,0.14)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(24,39,29,0.2)]">
                   <div>
-                    <Quote className="h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
-                    <p className="mt-5 font-editorial text-2xl leading-snug text-[#171916]">
+                    <Quote className="h-5 w-5 text-[#B9975B]" aria-hidden="true" />
+                    <p className="mt-5 font-editorial text-2xl leading-snug text-[#29251F]">
                       “{item.quote}”
                     </p>
                   </div>
-                  <footer className="mt-8 border-t border-[#E7E3DA] pt-4 text-xs text-[#343832]">
-                    <p className="font-medium tracking-[0.06em] uppercase text-[#171916]">
+                  <footer className="mt-8 border-t border-[#DCC8AD]/70 pt-4 text-xs text-[#49372B]">
+                    <p className="font-medium tracking-[0.06em] uppercase text-[#29251F]">
                       {item.guestName}
                     </p>
-                    <p className="mt-1 text-[#858B78]">
+                    <p className="mt-1 text-[#77644F]">
                       {item.villaName} · {item.origin}
                     </p>
                   </footer>

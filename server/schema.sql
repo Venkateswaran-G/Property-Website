@@ -162,6 +162,8 @@ CREATE TABLE IF NOT EXISTS HousekeepingTasks (
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Assigned', 'Cleaning Started', 'Cleaning Completed', 'Inspection Pending', 'Inspection Failed', 'Approved', 'Room Ready')),
   assigned_to TEXT REFERENCES Users(id),
   checklist_completed INTEGER NOT NULL DEFAULT 0,
+  inspection_status TEXT CHECK (inspection_status IN ('All Good', 'Attention Needed', 'Not OK')),
+  inspection_notes TEXT,
   due_date TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -246,6 +248,21 @@ CREATE TABLE IF NOT EXISTS Reservations (
   status TEXT NOT NULL DEFAULT 'Confirmed' CHECK (status IN ('Pending', 'Confirmed', 'Checked-In', 'Checked-Out', 'Cancelled')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS Reviews (
+  id TEXT PRIMARY KEY,
+  property_id TEXT NOT NULL REFERENCES Properties(id) ON DELETE CASCADE,
+  guest_id TEXT REFERENCES Guests(id) ON DELETE CASCADE,
+  guest_name TEXT NOT NULL,
+  guest_email TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title TEXT,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_guest_property ON Reviews(property_id, guest_email);
 
 CREATE TABLE IF NOT EXISTS CMSPages (
   id TEXT PRIMARY KEY,

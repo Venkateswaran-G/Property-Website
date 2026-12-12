@@ -177,7 +177,7 @@ export function ManorHud() {
           <span className="font-editorial text-xl tracking-[0.2em] uppercase text-[#F4D9A0] sm:text-2xl">
             Ashbourne Manor
           </span>
-          <span className="block text-[9px] tracking-[0.22em] uppercase text-[#C8792C]">
+          <span className="block text-[9px] tracking-[0.22em] uppercase text-[#9A5A17]">
             Cotswolds · Private Estate
           </span>
         </button>
@@ -208,7 +208,7 @@ export function ManorHud() {
           <button
             type="button"
             onClick={() => setActiveModal('booking')}
-            className="bg-[#C8792C] px-4 py-2 text-[11px] font-medium tracking-[0.14em] uppercase text-[#FAF6EE] hover:bg-[#F4D9A0] hover:text-[#241B13] transition-colors cursor-pointer"
+            className="bg-[#A85E1A] px-4 py-2 text-[11px] font-medium tracking-[0.14em] uppercase text-[#FAF6EE] hover:bg-[#F4D9A0] hover:text-[#241B13] transition-colors cursor-pointer"
           >
             Book Your Stay
           </button>
@@ -259,7 +259,7 @@ export function ManorHud() {
               <button
                 type="button"
                 onClick={enterManor}
-                className="bg-[#C8792C] px-8 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#FAF6EE] shadow-lg transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13] cursor-pointer"
+                className="bg-[#A85E1A] px-8 py-4 text-xs font-medium tracking-[0.16em] uppercase text-[#FAF6EE] shadow-lg transition-colors hover:bg-[#F4D9A0] hover:text-[#241B13] cursor-pointer"
               >
                 ENTER THE MANOR
               </button>

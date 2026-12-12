@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Search, Users } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
-import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
 
 const REGIONS = [
@@ -15,6 +14,14 @@ const REGIONS = [
   'Northumberland',
   'London',
 ];
+
+const labelClassName =
+  'mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[#49372B]';
+const fieldClassName =
+  'w-full border border-[#DCC8AD] bg-white px-3 py-2.5 text-sm text-[#29251F] focus:border-[#18271D]';
+// Theme the shared DateInput field + calendar toggle for this panel only.
+const dateFieldClassName =
+  '[&_input]:border-[#DCC8AD] [&_input]:bg-white [&_input]:text-[#29251F] [&_input:focus]:border-[#18271D] [&_button]:text-[#B9975B]';
 
 export function VillaSearchBar() {
   const navigate = useNavigate();
@@ -43,21 +50,18 @@ export function VillaSearchBar() {
     <form
       onSubmit={handleSubmit}
       aria-label="Search private villas"
-      className="grid grid-cols-1 gap-4 border border-[#EAE0D0] bg-[#FFFFFF] p-4 shadow-sm md:grid-cols-2 lg:grid-cols-12 lg:items-end lg:p-5"
+      className="grid grid-cols-1 gap-5 border border-[#DCC8AD] bg-[#F5F0E7] p-5 shadow-[0_24px_55px_-24px_rgba(24,39,29,0.35)] md:grid-cols-2 lg:grid-cols-12 lg:items-stretch lg:gap-0 lg:p-0"
     >
-      <div className="lg:col-span-3">
-        <label
-          htmlFor="search-region"
-          className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
-        >
-          <MapPin className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+      <div className="lg:col-span-3 lg:px-5 lg:py-5">
+        <label htmlFor="search-region" className={labelClassName}>
+          <MapPin className="h-3.5 w-3.5 text-[#B9975B]" aria-hidden="true" />
           Destination
         </label>
         <select
           id="search-region"
           value={region}
           onChange={(e) => setRegion(e.target.value)}
-          className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/50 px-3 py-2.5 text-sm text-[#241B13] focus:border-[#5B4632]"
+          className={fieldClassName}
         >
           {REGIONS.map((r) => (
             <option key={r} value={r}>
@@ -67,48 +71,43 @@ export function VillaSearchBar() {
         </select>
       </div>
 
-      <div className="lg:col-span-2">
-        <label
-          htmlFor="search-checkin"
-          className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
-        >
-          <Calendar className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+      <div className="lg:col-span-2 lg:border-l lg:border-[#DCC8AD] lg:px-5 lg:py-5">
+        <label htmlFor="search-checkin" className={labelClassName}>
+          <Calendar className="h-3.5 w-3.5 text-[#B9975B]" aria-hidden="true" />
           Check In
         </label>
-        <DateInput id="search-checkin" value={checkIn} onChange={setCheckIn} />
+        <div className={dateFieldClassName}>
+          <DateInput id="search-checkin" value={checkIn} onChange={setCheckIn} />
+        </div>
       </div>
 
-      <div className="lg:col-span-2">
-        <label
-          htmlFor="search-checkout"
-          className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
-        >
-          <Calendar className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+      <div className="lg:col-span-2 lg:border-l lg:border-[#DCC8AD] lg:px-5 lg:py-5">
+        <label htmlFor="search-checkout" className={labelClassName}>
+          <Calendar className="h-3.5 w-3.5 text-[#B9975B]" aria-hidden="true" />
           Check Out
         </label>
-        <DateInput
-          id="search-checkout"
-          value={checkOut}
-          min={checkIn || undefined}
-          onChange={setCheckOut}
-        />
+        <div className={dateFieldClassName}>
+          <DateInput
+            id="search-checkout"
+            value={checkOut}
+            min={checkIn || undefined}
+            onChange={setCheckOut}
+          />
+        </div>
       </div>
 
-      <div className="lg:col-span-3">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="lg:col-span-3 lg:border-l lg:border-[#DCC8AD] lg:px-5 lg:py-5">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label
-              htmlFor="search-adults"
-              className="mb-1.5 flex items-center gap-1 text-[11px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
-            >
-              <Users className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+            <label htmlFor="search-adults" className={labelClassName}>
+              <Users className="h-3.5 w-3.5 text-[#B9975B]" aria-hidden="true" />
               Adults
             </label>
             <select
               id="search-adults"
               value={adults}
               onChange={(e) => setAdults(e.target.value)}
-              className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/50 px-2.5 py-2.5 text-sm text-[#241B13] focus:border-[#5B4632]"
+              className="w-full border border-[#DCC8AD] bg-white px-2.5 py-2.5 text-sm text-[#29251F] focus:border-[#18271D]"
             >
               <option value="">Select Adults</option>
               {[1, 2, 4, 6, 8, 10, 12, 14].map((count) => (
@@ -121,7 +120,7 @@ export function VillaSearchBar() {
           <div>
             <label
               htmlFor="search-children"
-              className="mb-1.5 block text-[11px] font-medium tracking-[0.12em] uppercase text-[#5B4632]"
+              className="mb-1.5 block text-[11px] font-medium tracking-[0.12em] uppercase text-[#49372B]"
             >
               Children
             </label>
@@ -129,7 +128,7 @@ export function VillaSearchBar() {
               id="search-children"
               value={children}
               onChange={(e) => setChildren(e.target.value)}
-              className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/50 px-2.5 py-2.5 text-sm text-[#241B13] focus:border-[#5B4632]"
+              className="w-full border border-[#DCC8AD] bg-white px-2.5 py-2.5 text-sm text-[#29251F] focus:border-[#18271D]"
             >
               {[0, 1, 2, 3, 4, 5, 6].map((count) => (
                 <option key={count} value={String(count)}>
@@ -141,11 +140,14 @@ export function VillaSearchBar() {
         </div>
       </div>
 
-      <div className="lg:col-span-2">
-        <Button type="submit" variant="primary" className="w-full py-3">
+      <div className="md:col-span-2 lg:col-span-2 lg:border-l lg:border-[#DCC8AD]">
+        <button
+          type="submit"
+          className="inline-flex h-full w-full items-center justify-center gap-2 bg-[#18271D] px-6 py-3 text-sm font-medium tracking-[0.06em] uppercase text-[#F5F0E7] transition-colors hover:bg-[#2A4633]"
+        >
           <Search className="h-4 w-4" aria-hidden="true" />
           <span>Search</span>
-        </Button>
+        </button>
       </div>
     </form>
   );

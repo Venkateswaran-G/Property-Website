@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   Bath,
@@ -6,11 +7,39 @@ import {
   Clock,
   MapPin,
   Shield,
+  Star,
   Users,
 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useVillaBySlug, useVillas } from '@/features/properties/useVillas';
 import { formatCurrencyGbp } from '@/utils/format';
+import { formatDateDdMmYyyy } from '@/utils/date';
+import { Button } from '@/components/ui/Button';
+import {
+  createGuestReview,
+  deleteGuestReview,
+  getGuestSession,
+  getPublicReviews,
+  type VillaReviewRecord,
+} from '@/services/api/auth.api';
+
+function Stars({ value, className = 'h-4 w-4' }: { value: number; className?: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`Rated ${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          className={
+            star <= Math.round(value)
+              ? `${className} fill-[#A85E1A] text-[#9A5A17]`
+              : `${className} text-[#5B4632]/30`
+          }
+          aria-hidden="true"
+        />
+      ))}
+    </span>
+  );
+}
 import { PageHead } from '@/components/common/PageHead';
 import { StickyBookingPanel } from '@/components/property/StickyBookingPanel';
 import { VillaCard } from '@/components/property/VillaCard';
@@ -22,6 +51,102 @@ export function VillaDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data: villa, isLoading } = useVillaBySlug(slug);
   const { villas } = useVillas();
+  const [dbReviews, setDbReviews] = useState<VillaReviewRecord[]>([]);
+  const [dbAverage, setDbAverage] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewHover, setReviewHover] = useState(0);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewBody, setReviewBody] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
+  const guestSession = getGuestSession();
+
+  const loadReviews = async () => {
+    if (!villa) return;
+    const res = await getPublicReviews(villa.id);
+    setDbReviews(res.reviews);
+    setDbAverage(res.average);
+  };
+
+  useEffect(() => {
+    if (!villa) return;
+    let cancelled = false;
+    getPublicReviews(villa.id)
+      .then((res) => {
+        if (!cancelled) {
+          setDbReviews(res.reviews);
+          setDbAverage(res.average);
+        }
+      })
+      .catch(() => {
+        // Static reviews below still render if the live list cannot be loaded.
+      })
+      .finally(() => {
+        if (!cancelled) setReviewsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [villa]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!villa || !guestSession) return;
+    if (!reviewBody.trim()) {
+      setReviewError('Please write a few words about your stay.');
+      return;
+    }
+    setReviewSubmitting(true);
+    setReviewError(null);
+    setReviewSuccess(null);
+    try {
+      const res = await createGuestReview(guestSession.token, {
+        property_id: villa.id,
+        rating: reviewRating,
+        title: reviewTitle.trim() || undefined,
+        body: reviewBody.trim(),
+      });
+      setReviewTitle('');
+      setReviewBody('');
+      setReviewRating(5);
+      setReviewSuccess(
+        res.updated ? 'Your review has been updated — thank you.' : 'Thank you — your review has been published below.'
+      );
+      await loadReviews();
+    } catch (err) {
+      setReviewError(
+        err instanceof Error
+          ? err.message
+          : ((err as { message?: string } | null)?.message ?? 'Unable to submit your review. Please try again.')
+      );
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: string) => {
+    if (!guestSession) return;
+    setDeletingReviewId(reviewId);
+    try {
+      await deleteGuestReview(guestSession.token, reviewId);
+      setConfirmDeleteReviewId(null);
+      setReviewSuccess('Your review has been deleted.');
+      setReviewError(null);
+      await loadReviews();
+    } catch (err) {
+      setReviewError(
+        err instanceof Error
+          ? err.message
+          : ((err as { message?: string } | null)?.message ?? 'Unable to delete your review.')
+      );
+    } finally {
+      setDeletingReviewId(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -51,6 +176,9 @@ export function VillaDetailPage() {
   }
 
   const similarVillas = villas.filter((v) => v.id !== villa.id).slice(0, 2);
+  const hasDbReviews = dbReviews.length > 0;
+  const displayAverage = hasDbReviews ? dbAverage : villa.rating;
+  const displayCount = hasDbReviews ? dbReviews.length : villa.reviewCount;
 
   return (
     <>
@@ -134,7 +262,7 @@ export function VillaDetailPage() {
               <section className="border-t border-[#E7E3DA] pt-10">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+                    <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
                       {villa.moodBoard.unit} · {villa.moodBoard.country} · {villa.moodBoard.style}
                     </p>
                     <h2 className="mt-1 font-editorial text-3xl text-[#171916]">
@@ -179,7 +307,7 @@ export function VillaDetailPage() {
                 {/* Materials & Design Notes */}
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
                   <div className="border border-[#E7E3DA] bg-[#FAF6EE] p-4">
-                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
+                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#9A5A17]">
                       Living &amp; Bedroom Styling
                     </p>
                     <p className="mt-2 font-sans text-sm leading-relaxed text-[#5B4632]">
@@ -190,7 +318,7 @@ export function VillaDetailPage() {
                     </p>
                   </div>
                   <div className="border border-[#E7E3DA] bg-[#FAF6EE] p-4">
-                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
+                    <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#9A5A17]">
                       Materials &amp; Guest Welcome
                     </p>
                     <p className="mt-2 text-xs font-medium tracking-wide text-[#171916]">
@@ -279,22 +407,159 @@ export function VillaDetailPage() {
             </section>
 
             {/* Guest Reviews */}
-            {villa.reviews.length > 0 && (
-              <section className="border-t border-[#E7E3DA] pt-10">
-                <h2 className="font-editorial text-3xl text-[#171916]">Guest Impressions</h2>
-                <div className="mt-6 space-y-4">
-                  {villa.reviews.map((rev) => (
+            <section className="border-t border-[#E7E3DA] pt-10">
+              <h2 className="font-editorial text-3xl text-[#171916]">Guest Impressions</h2>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="font-sans text-3xl font-semibold text-[#171916]">
+                  {hasDbReviews ? displayAverage.toFixed(1) : displayAverage.toFixed(2)}
+                </span>
+                <Stars value={displayAverage} className="h-5 w-5" />
+                <span className="text-sm text-[#5B4632]">
+                  {displayCount} verified guest review{displayCount === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                {reviewsLoading && !hasDbReviews && villa.reviews.length === 0 ? (
+                  <p className="text-sm text-[#5B4632]">Loading reviews…</p>
+                ) : hasDbReviews ? (
+                  dbReviews.map((rev) => (
                     <div key={rev.id} className="border border-[#E7E3DA] bg-[#FFFFFF] p-6">
-                      <p className="font-editorial text-xl text-[#171916]">“{rev.title}”</p>
-                      <p className="mt-2 text-sm text-[#343832]">{rev.comment}</p>
+                      <div className="flex items-center justify-between gap-3">
+                        <Stars value={rev.rating} />
+                        <span className="text-xs text-[#858B78]">{formatDateDdMmYyyy(rev.created_at)}</span>
+                      </div>
+                      {rev.title && (
+                        <p className="mt-2 text-base font-medium text-[#171916]">“{rev.title}”</p>
+                      )}
+                      <p className="mt-2 font-sans text-sm leading-relaxed text-[#343832]">{rev.body}</p>
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <p className="text-xs uppercase tracking-[0.1em] text-[#858B78]">{rev.guest_name}</p>
+                        {guestSession?.user.email === rev.guest_email &&
+                          (confirmDeleteReviewId === rev.id ? (
+                            <span className="inline-flex items-center gap-2 text-xs">
+                              <span className="font-medium text-red-700">Delete review?</span>
+                              <button
+                                type="button"
+                                disabled={deletingReviewId === rev.id}
+                                onClick={() => handleDeleteReview(rev.id)}
+                                className="rounded bg-red-700 px-2 py-1 font-semibold text-white disabled:opacity-50"
+                              >
+                                {deletingReviewId === rev.id ? 'Deleting…' : 'Yes, Delete'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteReviewId(null)}
+                                className="rounded border border-[#E7E3DA] px-2 py-1 text-[#5B4632]"
+                              >
+                                Keep
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteReviewId(rev.id)}
+                              className="text-xs font-medium text-red-700 hover:underline"
+                            >
+                              Delete review
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  ))
+                ) : villa.reviews.length > 0 ? (
+                  villa.reviews.map((rev) => (
+                    <div key={rev.id} className="border border-[#E7E3DA] bg-[#FFFFFF] p-6">
+                      <Stars value={rev.rating} />
+                      <p className="mt-2 font-sans text-base font-medium text-[#171916]">“{rev.title}”</p>
+                      <p className="mt-2 font-sans text-sm leading-relaxed text-[#343832]">{rev.comment}</p>
                       <p className="mt-4 text-xs uppercase tracking-[0.1em] text-[#858B78]">
                         {rev.guestName} · {rev.location} · {rev.stayDate}
                       </p>
                     </div>
-                  ))}
+                  ))
+                ) : (
+                  <p className="text-sm text-[#5B4632]">
+                    No guest reviews yet — be the first to share your stay.
+                  </p>
+                )}
+              </div>
+
+              {guestSession ? (
+                <form
+                  onSubmit={handleSubmitReview}
+                  className="mt-8 rounded-2xl border border-[#EAE0D0] bg-[#FAF6EE] p-6"
+                >
+                  <h3 className="font-sans text-base font-semibold text-[#171916]">Share your stay</h3>
+                  <p className="mt-1 text-xs text-[#5B4632]">
+                    Only guests who completed a stay at {villa.name} can review it.
+                  </p>
+                  <div className="mt-4 flex items-center gap-1" aria-label="Your rating">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                        onMouseEnter={() => setReviewHover(star)}
+                        onMouseLeave={() => setReviewHover(0)}
+                        onClick={() => setReviewRating(star)}
+                        className="p-0.5"
+                      >
+                        <Star
+                          className={
+                            star <= (reviewHover || reviewRating)
+                              ? 'h-6 w-6 fill-[#A85E1A] text-[#9A5A17]'
+                              : 'h-6 w-6 text-[#5B4632]/30'
+                          }
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-sm font-medium text-[#171916]">{reviewHover || reviewRating}/5</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={reviewTitle}
+                    onChange={(e) => setReviewTitle(e.target.value)}
+                    placeholder="Review headline (optional)"
+                    aria-label="Review headline"
+                    className="mt-4 w-full border border-[#EAE0D0] bg-white px-3 py-2.5 text-sm text-[#241B13] placeholder:text-[#5B4632]/55 focus:border-[#5B4632]"
+                  />
+                  <textarea
+                    value={reviewBody}
+                    onChange={(e) => setReviewBody(e.target.value)}
+                    rows={4}
+                    placeholder="How was your stay? Cleanliness, comfort, service…"
+                    aria-label="Your review"
+                    className="mt-3 w-full border border-[#EAE0D0] bg-white px-3 py-2.5 text-sm text-[#241B13] placeholder:text-[#5B4632]/55 focus:border-[#5B4632]"
+                  />
+                  {reviewError && (
+                    <p role="alert" className="mt-3 text-xs font-medium text-red-700">
+                      {reviewError}
+                    </p>
+                  )}
+                  {reviewSuccess && (
+                    <p role="status" className="mt-3 text-xs font-medium text-emerald-800">
+                      {reviewSuccess}
+                    </p>
+                  )}
+                  <Button type="submit" variant="primary" size="md" className="mt-4 w-full sm:w-auto" isLoading={reviewSubmitting}>
+                    Submit Review
+                  </Button>
+                </form>
+              ) : (
+                <div className="mt-8 rounded-2xl border border-[#EAE0D0] bg-[#FAF6EE] p-6 text-center">
+                  <p className="text-sm font-medium text-[#171916]">Stayed at {villa.name}?</p>
+                  <p className="mt-1 text-xs text-[#5B4632]">Sign in to share your rating and review.</p>
+                  <Link
+                    to={`${ROUTES.login}?redirect=${encodeURIComponent(`/villas/${villa.slug}`)}`}
+                    className="mt-4 inline-block bg-[#171916] px-6 py-3 text-xs font-medium tracking-[0.12em] uppercase text-[#F7F5EF]"
+                  >
+                    Sign In to Review
+                  </Link>
                 </div>
-              </section>
-            )}
+              )}
+            </section>
           </div>
 
           <div className="lg:col-span-4">

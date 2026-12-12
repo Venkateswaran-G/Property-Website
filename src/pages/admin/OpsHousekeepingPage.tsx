@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, RefreshCw, Search } from 'lucide-react';
 import { adminApi, getAdminToken } from '@/services/api/admin.api';
 import { PageHead } from '@/components/common/PageHead';
-import { formatDateDdMmYyyy } from '@/utils/date';
+import { formatDateTimeDdMmYyyy } from '@/utils/date';
 import { Badge } from '@/components/ui/Badge';
 
 type OpsHousekeepingTask = Awaited<ReturnType<typeof adminApi.getOpsHousekeeping>>['tasks'][number];
@@ -21,6 +21,17 @@ const HOUSEKEEPING_STATUSES = [
 
 const DONE_STATUSES = ['Approved', 'Room Ready'];
 
+const INSPECTION_PARTS = [
+  'Living Areas',
+  'Bedrooms & Linen',
+  'Bathrooms & Essential Kits',
+  'Kitchen',
+  'Outdoor & Terrace',
+  'Appliances & Safety',
+];
+
+const INSPECTION_TASK_TYPES = ['Arrival Preparation', 'Final Inspection'];
+
 export function OpsHousekeepingPage() {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState<OpsHousekeepingTask[]>([]);
@@ -30,6 +41,11 @@ export function OpsHousekeepingPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [actingTaskId, setActingTaskId] = useState<string | null>(null);
+  const [inspectionOpenId, setInspectionOpenId] = useState<string | null>(null);
+  const [inspectionDrafts, setInspectionDrafts] = useState<
+    Record<string, { parts: Record<string, string>; notes: string }>
+  >({});
+  const [savingInspectionId, setSavingInspectionId] = useState<string | null>(null);
 
   const loadTasks = useCallback(async () => {
     const res = await adminApi.getOpsHousekeeping();
@@ -106,6 +122,54 @@ export function OpsHousekeepingPage() {
     }
   };
 
+  const getInspectionDraft = (task: OpsHousekeepingTask) =>
+    inspectionDrafts[task.id] ?? {
+      parts: Object.fromEntries(INSPECTION_PARTS.map((part) => [part, 'Good'])),
+      notes: task.inspection_notes ?? '',
+    };
+
+  const setInspectionPart = (taskId: string, part: string, value: string) => {
+    setInspectionDrafts((prev) => {
+      const current = prev[taskId] ?? {
+        parts: Object.fromEntries(INSPECTION_PARTS.map((p) => [p, 'Good'])),
+        notes: '',
+      };
+      return { ...prev, [taskId]: { ...current, parts: { ...current.parts, [part]: value } } };
+    });
+  };
+
+  const overallInspectionStatus = (parts: Record<string, string>): string => {
+    const values = Object.values(parts);
+    if (values.some((v) => v === 'Not OK')) return 'Not OK';
+    if (values.some((v) => v === 'Attention Needed')) return 'Attention Needed';
+    if (values.length === INSPECTION_PARTS.length && values.every((v) => v === 'Good')) return 'All Good';
+    return '';
+  };
+
+  const handleSaveInspection = async (task: OpsHousekeepingTask) => {
+    const draft = getInspectionDraft(task);
+    const overall = overallInspectionStatus(draft.parts) || 'All Good';
+    setSavingInspectionId(task.id);
+    try {
+      await adminApi.updateHousekeeping(task.id, {
+        inspection_status: overall,
+        inspection_notes: draft.notes,
+        checklist_completed: true,
+      });
+      setBanner(
+        `Inspection saved for ${task.task_type} at ${task.property_name}: ${overall}.`
+      );
+      setError(null);
+      setInspectionOpenId(null);
+      await loadTasks();
+    } catch (err) {
+      setBanner(null);
+      setError(err instanceof Error ? err.message : 'Failed to save inspection.');
+    } finally {
+      setSavingInspectionId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[#5B4632] sm:px-6 lg:px-8">
@@ -121,7 +185,7 @@ export function OpsHousekeepingPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Operations Admin
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Housekeeping</h1>
@@ -197,8 +261,13 @@ export function OpsHousekeepingPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EAE0D0]/60">
-                  {filteredTasks.map((task) => (
-                    <tr key={task.id} className="hover:bg-[#FAF6EE]/60">
+                  {filteredTasks.map((task) => {
+                    const isInspectionTask = INSPECTION_TASK_TYPES.includes(task.task_type);
+                    const inspectionDraft = getInspectionDraft(task);
+                    const overallStatus = overallInspectionStatus(inspectionDraft.parts);
+                    return (
+                      <Fragment key={task.id}>
+                        <tr className="hover:bg-[#FAF6EE]/60">
                       <td className="py-3 pr-4">
                         <p className="font-medium text-[#241B13]">{task.task_type}</p>
                         <p className="font-mono text-[11px] text-[#5B4632]">{task.id}</p>
@@ -207,7 +276,7 @@ export function OpsHousekeepingPage() {
                         {task.property_name} · {task.room_name}
                       </td>
                       <td className="py-3 pr-4 text-[#5B4632]">{task.assignee_name || 'Unassigned'}</td>
-                      <td className="py-3 pr-4 whitespace-nowrap text-[#5B4632]">{formatDateDdMmYyyy(task.due_date)}</td>
+                      <td className="py-3 pr-4 whitespace-nowrap text-[#5B4632]">{formatDateTimeDdMmYyyy(task.due_date)}</td>
                       <td className="py-3 pr-4">
                         <input
                           type="checkbox"
@@ -241,9 +310,97 @@ export function OpsHousekeepingPage() {
                           </select>
                           {task.status === 'Room Ready' && <Badge tone="gold">Ready</Badge>}
                         </div>
+                        {isInspectionTask && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {task.inspection_status && (
+                              <span
+                                className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
+                                  task.inspection_status === 'All Good'
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                    : task.inspection_status === 'Attention Needed'
+                                      ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                      : 'border-red-200 bg-red-50 text-red-700'
+                                }`}
+                              >
+                                {task.inspection_status}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setInspectionOpenId(inspectionOpenId === task.id ? null : task.id)}
+                              aria-expanded={inspectionOpenId === task.id}
+                              className="rounded-lg border border-[#C8792C] bg-[#FAF6EE] px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#9A5A17] hover:bg-[#C8792C] hover:text-white"
+                            >
+                              {inspectionOpenId === task.id ? 'Close Inspection' : 'Inspect & Note'}
+                            </button>
+                          </div>
+                        )}
                       </td>
-                    </tr>
-                  ))}
+                        </tr>
+                        {isInspectionTask && inspectionOpenId === task.id && (
+                          <tr>
+                            <td colSpan={6} className="bg-[#FAF6EE] px-4 py-4">
+                              <p className="text-xs font-medium uppercase tracking-wider text-[#5B4632]">
+                                {task.task_type === 'Arrival Preparation'
+                                  ? 'Pre-Arrival Inspection — 1 hour before check-in'
+                                  : 'Post-Checkout Inspection — 1 hour after check-out'}{' '}
+                                · {task.property_name} · {task.room_name}
+                              </p>
+                              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                {INSPECTION_PARTS.map((part) => (
+                                  <label
+                                    key={part}
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-[#EAE0D0] bg-white px-3 py-2 text-xs"
+                                  >
+                                    <span className="font-medium text-[#241B13]">{part}</span>
+                                    <select
+                                      value={inspectionDraft.parts[part] ?? 'Good'}
+                                      onChange={(e) => setInspectionPart(task.id, part, e.target.value)}
+                                      aria-label={`${part} inspection status`}
+                                      className="rounded-lg border border-[#EAE0D0] bg-[#FAF6EE] px-2 py-1 text-xs text-[#241B13]"
+                                    >
+                                      <option value="Good">Good</option>
+                                      <option value="Attention Needed">Attention Needed</option>
+                                      <option value="Not OK">Not OK</option>
+                                    </select>
+                                  </label>
+                                ))}
+                              </div>
+                              <textarea
+                                value={inspectionDraft.notes}
+                                onChange={(e) =>
+                                  setInspectionDrafts((prev) => ({
+                                    ...prev,
+                                    [task.id]: {
+                                      parts: getInspectionDraft(task).parts,
+                                      notes: e.target.value,
+                                    },
+                                  }))
+                                }
+                                rows={2}
+                                placeholder="Worker notes — damage, missing items, remarks…"
+                                aria-label="Inspection notes"
+                                className="mt-3 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13] placeholder:text-[#5B4632]/55"
+                              />
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-xs text-[#5B4632]">
+                                  Overall: <strong className="text-[#241B13]">{overallStatus || '—'}</strong>
+                                </p>
+                                <button
+                                  type="button"
+                                  disabled={savingInspectionId === task.id}
+                                  onClick={() => handleSaveInspection(task)}
+                                  className="rounded-lg bg-[#241B13] px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F4D9A0] disabled:opacity-50"
+                                >
+                                  {savingInspectionId === task.id ? 'Saving…' : 'Save Inspection'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -11,6 +11,8 @@ export function useVillas(filters?: VillaFilterParams) {
   const query = useQuery<Villa[]>({
     queryKey: ['villas'],
     queryFn: async () => VILLAS_DATA,
+    // Render with data on the very first paint (no pop-in layout shift).
+    initialData: VILLAS_DATA,
     staleTime: 5 * 60 * 1000,
   });
 
@@ -69,6 +71,7 @@ export function useVillaBySlug(slug: string | undefined) {
   return useQuery<Villa | undefined>({
     queryKey: ['villa', slug],
     queryFn: async () => VILLAS_DATA.find((v) => v.slug === slug),
+    initialData: () => VILLAS_DATA.find((v) => v.slug === slug),
     enabled: Boolean(slug),
   });
 }

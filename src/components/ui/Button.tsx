@@ -13,7 +13,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#5B4632] text-[#FAF6EE] hover:bg-[#C8792C] hover:text-[#241B13] border border-[#5B4632] hover:border-[#C8792C] disabled:opacity-50',
+    'bg-[#5B4632] text-[#FAF6EE] hover:bg-[#A85E1A] hover:text-[#241B13] border border-[#5B4632] hover:border-[#C8792C] disabled:opacity-50',
   secondary:
     'bg-[#EAE0D0] text-[#241B13] hover:bg-[#ddd0bc] border border-[#EAE0D0] disabled:opacity-50',
   outline:
@@ -21,7 +21,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost:
     'bg-transparent text-[#241B13] hover:bg-[#5B4632]/8 border border-transparent disabled:opacity-50',
   gold:
-    'bg-[#F4D9A0] text-[#241B13] hover:bg-[#C8792C] hover:text-[#FAF6EE] border border-[#F4D9A0] hover:border-[#C8792C] font-medium disabled:opacity-50',
+    'bg-[#F4D9A0] text-[#241B13] hover:bg-[#A85E1A] hover:text-[#FAF6EE] border border-[#F4D9A0] hover:border-[#C8792C] font-medium disabled:opacity-50',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

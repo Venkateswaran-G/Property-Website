@@ -126,6 +126,47 @@ export async function getPublicAvailability(
   return response.data;
 }
 
+export interface VillaReviewRecord {
+  id: string;
+  property_id: string;
+  guest_name: string;
+  guest_email: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+export async function getPublicReviews(
+  propertyId: string
+): Promise<{ property_id: string; average: number; count: number; reviews: VillaReviewRecord[] }> {
+  const response = await apiClient.get<{
+    property_id: string;
+    average: number;
+    count: number;
+    reviews: VillaReviewRecord[];
+  }>('/public/reviews', { params: { property_id: propertyId } });
+  return response.data;
+}
+
+export async function createGuestReview(
+  token: string,
+  payload: { property_id: string; rating: number; title?: string; body: string }
+): Promise<{ ok: true; id: string; updated: boolean }> {
+  const response = await apiClient.post<{ ok: true; id: string; updated: boolean }>(
+    '/guest/reviews',
+    payload,
+    guestHeaders(token)
+  );
+  return response.data;
+}
+
+export async function deleteGuestReview(token: string, reviewId: string): Promise<{ ok: true }> {
+  const response = await apiClient.delete<{ ok: true }>(`/guest/reviews/${reviewId}`, guestHeaders(token));
+  return response.data;
+}
+
 export async function getGuestProfile(token: string): Promise<GuestProfileResponse> {
   const response = await apiClient.get<GuestProfileResponse>('/guest/profile', guestHeaders(token));
   return response.data;

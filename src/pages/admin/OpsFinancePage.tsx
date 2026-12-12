@@ -138,7 +138,7 @@ export function OpsFinancePage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <PoundSterling className="h-4 w-4" aria-hidden="true" /> Finance
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Finance &amp; Payments</h1>
@@ -178,7 +178,7 @@ export function OpsFinancePage() {
             { label: 'Cancelled Bookings', value: String(totals.cancelledBookings), sub: 'Excluded from revenue' },
           ].map((card) => (
             <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-              <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
               <p className="mt-2 font-editorial text-3xl text-[#241B13]">{card.value}</p>
               <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
             </div>
@@ -330,7 +330,7 @@ export function OpsFinancePage() {
                 onClick={() => handleDownload(report.kind)}
                 className="flex items-start gap-2.5 rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] px-4 py-3 text-left transition-colors hover:border-[#C8792C]/60 disabled:opacity-50"
               >
-                <Download className="mt-0.5 h-4 w-4 shrink-0 text-[#C8792C]" aria-hidden="true" />
+                <Download className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5A17]" aria-hidden="true" />
                 <span>
                   <span className="block text-xs font-semibold uppercase tracking-wider text-[#241B13]">
                     {downloadingKind === report.kind ? 'Preparing…' : report.label}

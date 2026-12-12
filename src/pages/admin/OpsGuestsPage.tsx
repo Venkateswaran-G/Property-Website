@@ -105,7 +105,7 @@ export function OpsGuestsPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <Users className="h-4 w-4" aria-hidden="true" /> Operations Admin
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Guests</h1>

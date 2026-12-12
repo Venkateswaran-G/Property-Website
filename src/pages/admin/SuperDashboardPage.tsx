@@ -150,7 +150,7 @@ export function SuperDashboardPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">Super Admin</p>
+            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">Super Admin</p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Executive Dashboard</h1>
             <p className="mt-1 text-xs text-[#5B4632]">
               {todayDdMmYyyy()}
@@ -174,7 +174,7 @@ export function SuperDashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpiCards.map((card) => (
             <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-              <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
               <p className="mt-2 font-editorial text-3xl text-[#241B13]">{card.value}</p>
               <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
             </div>
@@ -184,7 +184,7 @@ export function SuperDashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {insightCards.map((card) => (
             <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-              <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
               <p className="mt-2 font-editorial text-2xl text-[#241B13]">{card.value}</p>
               <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
             </div>
@@ -195,7 +195,7 @@ export function SuperDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Arrivals Today ({arrivalsToday.length})</h2>
-              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 Bookings <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -211,7 +211,7 @@ export function SuperDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Departures Today ({departuresToday.length})</h2>
-              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 Bookings <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -227,7 +227,7 @@ export function SuperDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Recent Bookings</h2>
-              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/super?tab=bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 View all <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -243,10 +243,10 @@ export function SuperDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-editorial text-2xl text-[#241B13]">
-                <AlertTriangle className="h-5 w-5 text-[#C8792C]" aria-hidden="true" />
+                <AlertTriangle className="h-5 w-5 text-[#9A5A17]" aria-hidden="true" />
                 Open Alerts ({openAlerts.length})
               </h2>
-              <Link to="/admin/super?tab=alerts" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/super?tab=alerts" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 View all <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

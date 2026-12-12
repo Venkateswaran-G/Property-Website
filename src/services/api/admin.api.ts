@@ -227,10 +227,20 @@ export const adminApi = {
         status: string;
         assignee_name: string | null;
         checklist_completed: number;
+        inspection_status?: string | null;
+        inspection_notes?: string | null;
         due_date: string | null;
       }>;
     }>('/ops/housekeeping'),
-  updateHousekeeping: (id: string, payload: { status?: string; checklist_completed?: boolean }) =>
+  updateHousekeeping: (
+    id: string,
+    payload: {
+      status?: string;
+      checklist_completed?: boolean;
+      inspection_status?: string;
+      inspection_notes?: string;
+    }
+  ) =>
     request<{ ok: true }>(`/ops/housekeeping/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),

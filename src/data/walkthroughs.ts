@@ -16,7 +16,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Flagstone flooring, seventeenth-century oak panelling, and sightlines through to the south gardens.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'dolly-in',
     },
     {
@@ -30,7 +30,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Mullioned windows overlooking the Windrush Valley, open limestone hearth, and curated British art.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'pan-right',
     },
     {
@@ -44,7 +44,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Vaulted glass dining hall seating fourteen, paired with a bespoke oak island and Gaggenau suite.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'pan-left',
     },
     {
@@ -58,7 +58,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Quiet reading sanctuary lined with first-edition botanicals and acoustic woollen drapery.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'dolly-in',
     },
     {
@@ -72,7 +72,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Sunlit Cotswold stone terrace opening onto 42 acres of private parkland and walled kitchen gardens.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'dolly-out',
     },
     {
@@ -86,7 +86,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Twenty-metre heated indoor pool with cedar wood-fired sauna and folding terrace doors.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'pan-right',
     },
     {
@@ -100,7 +100,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Wide-plank English oak landing connecting the Principal Valley Suite and South Garden wings.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'dolly-in',
     },
     {
@@ -114,7 +114,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Super-king four-poster bedroom with dual-aspect valley views and private dressing room.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'pan-left',
     },
     {
@@ -128,7 +128,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Freestanding hand-hammered copper soaking tub overlooking ancient parkland oaks.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'dolly-in',
     },
     {
@@ -142,7 +142,7 @@ export const ASHBOURNE_MANOR_WALKTHROUGH: WalkthroughGraph = {
         'Tranquil king suite in muted sage linen tones with limestone en-suite wet room.',
       videoUrl: '',
       posterUrl:
-        'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1800&q=85',
+        'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1100&q=80',
       cameraPan: 'pan-right',
     },
   ],

@@ -176,7 +176,7 @@ export function OpsLaundryPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <Shirt className="h-4 w-4" aria-hidden="true" /> Operations Admin
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Laundry</h1>
@@ -225,7 +225,7 @@ export function OpsLaundryPage() {
                   card.alert ? 'border-red-200' : 'border-[#EAE0D0]'
                 }`}
               >
-                <p className={`text-xs uppercase tracking-wider ${card.alert ? 'text-red-700' : 'text-[#C8792C]'}`}>
+                <p className={`text-xs uppercase tracking-wider ${card.alert ? 'text-red-700' : 'text-[#9A5A17]'}`}>
                   {card.label}
                 </p>
                 <p className={`mt-2 font-editorial text-3xl ${card.alert ? 'text-red-700' : 'text-[#241B13]'}`}>

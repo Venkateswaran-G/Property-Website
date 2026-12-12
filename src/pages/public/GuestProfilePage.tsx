@@ -65,7 +65,16 @@ export function GuestProfilePage() {
         setBookings(bookingsRes.bookings);
       })
       .catch((err) => {
-        if (!cancelled) setError(errorMessageOf(err, 'Unable to load your profile. Please try again.'));
+        if (!cancelled) {
+          const status = (err as { status?: number } | null)?.status;
+          if (status === 401) {
+            // Session expired (tokens last 12 hours): clear it and sign in again.
+            clearGuestSession();
+            navigate(`${ROUTES.login}?redirect=${encodeURIComponent(ROUTES.guest.profile)}`, { replace: true });
+            return;
+          }
+          setError(errorMessageOf(err, 'Unable to load your profile. Please try again.'));
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -140,7 +149,7 @@ export function GuestProfilePage() {
               {initialsOf(user.full_name)}
             </span>
             <div>
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#C8792C]">My Profile</p>
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#9A5A17]">My Profile</p>
               <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">{user.full_name}</h1>
               <p className="text-sm text-[#5B4632]">{user.email}</p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -171,15 +180,15 @@ export function GuestProfilePage() {
         {/* Stats */}
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#EAE0D0] bg-white p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Total Bookings</p>
+            <p className="text-xs uppercase tracking-wider text-[#9A5A17]">Total Bookings</p>
             <p className="mt-2 font-editorial text-3xl text-[#241B13]">{stats.totalBookings}</p>
           </div>
           <div className="rounded-2xl border border-[#EAE0D0] bg-white p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Upcoming Stays</p>
+            <p className="text-xs uppercase tracking-wider text-[#9A5A17]">Upcoming Stays</p>
             <p className="mt-2 font-editorial text-3xl text-[#241B13]">{stats.upcomingBookings}</p>
           </div>
           <div className="rounded-2xl border border-[#EAE0D0] bg-white p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Total Stay Value</p>
+            <p className="text-xs uppercase tracking-wider text-[#9A5A17]">Total Stay Value</p>
             <p className="mt-2 font-editorial text-3xl text-[#241B13]">
               {formatCurrencyGbp(stats.totalSpentGbp)}
             </p>
@@ -203,7 +212,7 @@ export function GuestProfilePage() {
         <section id="bookings" className="scroll-mt-28 rounded-2xl border border-[#EAE0D0] bg-white p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-editorial text-2xl text-[#241B13]">
-              <CalendarDays className="h-5 w-5 text-[#C8792C]" aria-hidden="true" />
+              <CalendarDays className="h-5 w-5 text-[#9A5A17]" aria-hidden="true" />
               My Bookings ({bookings.length})
             </h2>
             <Link
@@ -222,7 +231,7 @@ export function GuestProfilePage() {
               </p>
               <Link
                 to={ROUTES.villas}
-                className="mt-4 inline-block rounded-lg bg-[#C8792C] px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-white hover:bg-[#5B4632]"
+                className="mt-4 inline-block rounded-lg bg-[#A85E1A] px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-white hover:bg-[#5B4632]"
               >
                 Explore the Collection
               </Link>

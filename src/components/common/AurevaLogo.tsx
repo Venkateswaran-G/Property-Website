@@ -4,10 +4,10 @@ export interface AurevaLogoProps {
 
 export function AurevaLogo({ className = '' }: AurevaLogoProps) {
   return (
-    <div className={`inline-flex items-center gap-3.5 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <svg
-        width="40"
-        height="40"
+        width="30"
+        height="30"
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -77,15 +77,15 @@ export function AurevaLogo({ className = '' }: AurevaLogoProps) {
       </svg>
 
       <div className="inline-flex flex-col items-center">
-        <span className="font-editorial text-2xl font-semibold tracking-[0.28em] text-[#FAF6EE] leading-none">
+        <span className="font-editorial text-lg font-semibold tracking-[0.28em] text-[#FAF6EE] leading-none">
           AUREVA
         </span>
-        <div className="mt-1.5 flex items-center gap-2">
-          <span className="h-[1px] w-5 bg-gradient-to-r from-transparent to-[#F4D9A0]" />
-          <span className="text-[9px] font-semibold tracking-[0.3em] uppercase text-[#F4D9A0]">
+        <div className="mt-1 flex items-center gap-1.5">
+          <span className="h-[1px] w-4 bg-gradient-to-r from-transparent to-[#F4D9A0]" />
+          <span className="text-[8px] font-semibold tracking-[0.3em] uppercase text-[#F4D9A0]">
             Luxury Villas
           </span>
-          <span className="h-[1px] w-5 bg-gradient-to-l from-transparent to-[#F4D9A0]" />
+          <span className="h-[1px] w-4 bg-gradient-to-l from-transparent to-[#F4D9A0]" />
         </div>
       </div>
     </div>

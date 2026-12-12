@@ -31,34 +31,6 @@ export function VillaShowcaseVideo({ villaName, images }: VillaShowcaseVideoProp
 
   return (
     <section className="mt-6">
-      <div className="mb-4 flex items-end justify-between">
-        <div>
-          <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C8792C]">
-            Cinematic Residence Film
-          </p>
-          <h2 className="mt-1 font-editorial text-2xl text-[#241B13] sm:text-3xl">
-            {villaName} — Visual Tour
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsPlaying((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-full border border-[#5B4632]/30 bg-[#FFFFFF] px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase text-[#241B13] shadow-sm transition-colors hover:border-[#5B4632] hover:bg-[#FAF6EE]"
-        >
-          {isPlaying ? (
-            <>
-              <Pause className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
-              Pause Film
-            </>
-          ) : (
-            <>
-              <Play className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
-              Play Film
-            </>
-          )}
-        </button>
-      </div>
-
       <div className="relative h-[280px] w-full overflow-hidden rounded-2xl border border-[#EAE0D0] bg-[#241B13] shadow-[0_18px_45px_-12px_rgba(36,27,19,0.25)] sm:h-[360px] lg:h-[420px]">
         {slides.map((src, idx) => {
           const isActive = idx === activeIndex;
@@ -75,6 +47,25 @@ export function VillaShowcaseVideo({ villaName, images }: VillaShowcaseVideoProp
         })}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#241B13]/75 via-transparent to-[#241B13]/20" />
+
+        <button
+          type="button"
+          onClick={() => setIsPlaying((prev) => !prev)}
+          aria-label={isPlaying ? 'Pause film' : 'Play film'}
+          className="absolute top-4 right-4 z-10 inline-flex items-center gap-2 rounded-full border border-[#5B4632]/30 bg-[#FFFFFF]/90 px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase text-[#241B13] shadow-sm backdrop-blur transition-colors hover:border-[#5B4632] hover:bg-[#FFFFFF]"
+        >
+          {isPlaying ? (
+            <>
+              <Pause className="h-3.5 w-3.5 text-[#9A5A17]" aria-hidden="true" />
+              Pause Film
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5 text-[#9A5A17]" aria-hidden="true" />
+              Play Film
+            </>
+          )}
+        </button>
 
         <div className="absolute right-5 bottom-5 left-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>

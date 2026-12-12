@@ -92,7 +92,7 @@ export function SuperAnalyticsPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
               <BarChart3 className="h-4 w-4" aria-hidden="true" /> Super Admin
             </p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Analytics</h1>
@@ -116,7 +116,7 @@ export function SuperAnalyticsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpiCards.map((card) => (
             <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-              <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
               <p className="mt-2 font-editorial text-3xl text-[#241B13]">{card.value}</p>
               <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
             </div>
@@ -134,7 +134,7 @@ export function SuperAnalyticsPage() {
                     {row.revenueGbp > 0 ? formatCurrencyGbp(row.revenueGbp) : '£0'}
                   </span>
                   <div
-                    className="w-full max-w-14 rounded-t-lg bg-[#C8792C] transition-all"
+                    className="w-full max-w-14 rounded-t-lg bg-[#A85E1A] transition-all"
                     style={{ height: `${Math.max(3, (row.revenueGbp / maxMonthRevenue) * 100)}%` }}
                     title={`${row.month}: ${formatCurrencyGbp(row.revenueGbp)}`}
                   />
@@ -203,7 +203,7 @@ export function SuperAnalyticsPage() {
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
                     <div
-                      className="h-full rounded-full bg-[#C8792C]"
+                      className="h-full rounded-full bg-[#A85E1A]"
                       style={{ width: `${Math.max(2, (row.revenueGbp / maxPropertyRevenue) * 100)}%` }}
                     />
                   </div>

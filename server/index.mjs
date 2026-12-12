@@ -87,7 +87,16 @@ function ensurePermissionsSeeded() {
   });
 }
 
-function createCheckoutTurnoverTask(propertyId) {
+function shiftDateTimeIso(dateStr, timeStr, deltaHours) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  const [hh, mm] = String(timeStr || '15:00').split(':').map(Number);
+  const dt = new Date(y || 1970, (m || 1) - 1, d || 1, hh || 0, mm || 0);
+  dt.setHours(dt.getHours() + deltaHours);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
+function createCheckoutTurnoverTask(propertyId, checkoutDate, checkoutTime) {
   const room = db.prepare('SELECT id FROM Rooms WHERE property_id = ? LIMIT 1').get(propertyId);
   if (!room) return null;
   // Turnover work pack: works start right after checkout and must finish before the next arrival.
@@ -99,6 +108,8 @@ function createCheckoutTurnoverTask(propertyId) {
     )
     .get(propertyId);
   const dueDate = nextArrival ? nextArrival.check_in : new Date().toISOString().slice(0, 10);
+  // Final inspection is due 1 hour after the guest checks out (status check of the whole villa).
+  const inspectionDue = checkoutDate ? shiftDateTimeIso(checkoutDate, checkoutTime || '11:00', 1) : dueDate;
   const workTypes = [
     'Checkout Turnover',
     'Linen Strip & Laundry Dispatch',
@@ -110,7 +121,7 @@ function createCheckoutTurnoverTask(propertyId) {
     const id = `HK-${crypto.randomUUID().slice(0, 6)}`;
     db.prepare(
       "INSERT INTO HousekeepingTasks (id, property_id, room_id, task_type, status, assigned_to, due_date) VALUES (?, ?, ?, ?, 'Pending', 'usr-hk', ?)"
-    ).run(id, propertyId, room.id, taskType, dueDate);
+    ).run(id, propertyId, room.id, taskType, taskType === 'Final Inspection' ? inspectionDue : dueDate);
     if (!firstId) firstId = id;
   }
   // Room clothes/towels from this room go to laundry as a Dirty record when a requirement quantity is known.
@@ -130,13 +141,15 @@ function createCheckoutTurnoverTask(propertyId) {
   return firstId;
 }
 
-function createArrivalPreparationTask(propertyId, checkInDate) {
+function createArrivalPreparationTask(propertyId, checkInDate, checkInTime) {
   const room = db.prepare('SELECT id FROM Rooms WHERE property_id = ? LIMIT 1').get(propertyId);
   if (!room) return null;
   const id = `HK-${crypto.randomUUID().slice(0, 6)}`;
+  // Pre-arrival inspection is due 1 hour before the guest's check-in time.
+  const dueDateTime = shiftDateTimeIso(checkInDate, checkInTime || '15:00', -1);
   db.prepare(
     "INSERT INTO HousekeepingTasks (id, property_id, room_id, task_type, status, assigned_to, due_date) VALUES (?, ?, ?, 'Arrival Preparation', 'Pending', 'usr-hk', ?)"
-  ).run(id, propertyId, room.id, checkInDate);
+  ).run(id, propertyId, room.id, dueDateTime);
   return id;
 }
 
@@ -278,6 +291,20 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { property_id: property.id, booked });
     }
 
+    if (pathname === '/api/public/reviews' && req.method === 'GET') {
+      const propertyId = url.searchParams.get('property_id');
+      if (!propertyId) return sendJson(res, 400, { error: 'property_id is required' });
+      const property = db.prepare('SELECT id FROM Properties WHERE UPPER(id) = UPPER(?)').get(propertyId);
+      if (!property) return sendJson(res, 404, { error: 'Property not found' });
+      const reviews = db
+        .prepare('SELECT * FROM Reviews WHERE property_id = ? ORDER BY created_at DESC')
+        .all(property.id);
+      const average = reviews.length
+        ? Math.round((reviews.reduce((s, r) => s + Number(r.rating), 0) / reviews.length) * 10) / 10
+        : 0;
+      return sendJson(res, 200, { property_id: property.id, average, count: reviews.length, reviews });
+    }
+
     // Guest self-service (any signed-in user; always scoped to the token's email)
     if (pathname.startsWith('/api/guest/')) {
       const guestUser = authenticateRequest(req);
@@ -373,11 +400,75 @@ const server = http.createServer(async (req, res) => {
             `INSERT INTO Reservations (id, property_id, guest_id, check_in, check_out, check_in_time, check_out_time, guests_count, total_gbp, source, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Direct', 'Confirmed')`
           ).run(resId, dbPropertyId, guest.id, check_in, check_out, cleanInTime, cleanOutTime, guests, totalGbp);
-          createArrivalPreparationTask(dbPropertyId, check_in);
+          createArrivalPreparationTask(dbPropertyId, check_in, cleanInTime);
           logAudit(guestUser.id, 'GUEST_BOOKING_CREATE', 'Reservation', resId, `${dbPropertyId} (${check_in} to ${check_out})`);
           return resId;
         });
         return sendJson(res, 201, { ok: true, id: createdId });
+      }
+
+      if (pathname === '/api/guest/reviews' && req.method === 'POST') {
+        const { property_id, rating, title, body } = await readBody(req);
+        const property = property_id
+          ? db.prepare('SELECT id FROM Properties WHERE UPPER(id) = UPPER(?)').get(property_id)
+          : null;
+        if (!property) return sendJson(res, 404, { error: 'Property not found' });
+        const ratingValue = Number(rating);
+        if (!Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+          return sendJson(res, 400, { error: 'Rating must be between 1 and 5' });
+        }
+        const cleanBody = String(body || '').trim();
+        if (!cleanBody) return sendJson(res, 400, { error: 'Review text is required' });
+        const cleanTitle = String(title || '').trim() || null;
+        const completedStay = db
+          .prepare(
+            `SELECT r.id FROM Reservations r
+             JOIN Guests g ON g.id = r.guest_id
+             WHERE g.email = ? AND r.property_id = ?
+               AND r.status != 'Cancelled'
+               AND (r.status = 'Checked-Out' OR r.check_out < date('now'))
+             LIMIT 1`
+          )
+          .get(guestUser.email, property.id);
+        if (!completedStay) {
+          return sendJson(res, 403, {
+            error: 'You can only review this villa after a completed stay.',
+          });
+        }
+        const guestRow = db.prepare('SELECT id FROM Guests WHERE email = ?').get(guestUser.email);
+        const existing = db
+          .prepare('SELECT id FROM Reviews WHERE property_id = ? AND guest_email = ?')
+          .get(property.id, guestUser.email);
+        let reviewId;
+        let updated = false;
+        if (existing) {
+          db.prepare(
+            'UPDATE Reviews SET rating = ?, title = ?, body = ?, guest_name = ?, updated_at = datetime(\'now\') WHERE id = ?'
+          ).run(ratingValue, cleanTitle, cleanBody, guestUser.full_name, existing.id);
+          reviewId = existing.id;
+          updated = true;
+          logAudit(guestUser.id, 'REVIEW_UPDATE', 'Review', reviewId, `${property.id} rating ${ratingValue}`);
+        } else {
+          reviewId = `REV-${crypto.randomUUID().slice(0, 8)}`;
+          db.prepare(
+            `INSERT INTO Reviews (id, property_id, guest_id, guest_name, guest_email, rating, title, body)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(reviewId, property.id, guestRow ? guestRow.id : null, guestUser.full_name, guestUser.email, ratingValue, cleanTitle, cleanBody);
+          logAudit(guestUser.id, 'REVIEW_CREATE', 'Review', reviewId, `${property.id} rating ${ratingValue}`);
+        }
+        return sendJson(res, updated ? 200 : 201, { ok: true, id: reviewId, updated });
+      }
+
+      if (pathname.startsWith('/api/guest/reviews/') && req.method === 'DELETE') {
+        const reviewId = pathname.split('/').pop();
+        const existing = db.prepare('SELECT * FROM Reviews WHERE id = ?').get(reviewId);
+        if (!existing) return sendJson(res, 404, { error: 'Review not found' });
+        if (existing.guest_email !== guestUser.email) {
+          return sendJson(res, 403, { error: 'You can only delete your own reviews' });
+        }
+        db.prepare('DELETE FROM Reviews WHERE id = ?').run(reviewId);
+        logAudit(guestUser.id, 'REVIEW_DELETE', 'Review', reviewId, existing.property_id);
+        return sendJson(res, 200, { ok: true });
       }
     }
 
@@ -653,7 +744,7 @@ const server = http.createServer(async (req, res) => {
           if (!existing) throw new Error('NOT_FOUND');
           db.prepare('UPDATE Reservations SET status = ? WHERE id = ?').run(status, resId);
           if (status === 'Checked-Out' && existing.status !== 'Checked-Out') {
-            createCheckoutTurnoverTask(existing.property_id);
+            createCheckoutTurnoverTask(existing.property_id, existing.check_out, existing.check_out_time);
           }
           logAudit(user.id, 'RESERVATION_STATUS_OPS', 'Reservation', resId, `Ops status -> ${status}`);
         });
@@ -781,17 +872,32 @@ const server = http.createServer(async (req, res) => {
 
       if (pathname.startsWith('/api/ops/housekeeping/') && req.method === 'PATCH') {
         const id = pathname.split('/').pop();
-        const { status, checklist_completed } = await readBody(req);
+        const { status, checklist_completed, inspection_status, inspection_notes } = await readBody(req);
         const existing = db.prepare('SELECT * FROM HousekeepingTasks WHERE id = ?').get(id);
         if (!existing) return sendJson(res, 404, { error: 'Housekeeping task not found' });
+        if (
+          inspection_status !== undefined &&
+          inspection_status !== null &&
+          String(inspection_status).trim() &&
+          !['All Good', 'Attention Needed', 'Not OK'].includes(String(inspection_status).trim())
+        ) {
+          return sendJson(res, 400, { error: 'Invalid inspection status' });
+        }
         const nextChecklist = checklist_completed !== undefined ? (checklist_completed ? 1 : 0) : existing.checklist_completed;
         if (status === 'Room Ready' && !nextChecklist) {
           return sendJson(res, 400, { error: 'Mandatory checklist must be completed before marking Room Ready' });
         }
         withTransaction(() => {
-          db.prepare('UPDATE HousekeepingTasks SET status = COALESCE(?, status), checklist_completed = ? WHERE id = ?').run(
+          db.prepare(
+            `UPDATE HousekeepingTasks
+             SET status = COALESCE(?, status), checklist_completed = ?,
+                 inspection_status = COALESCE(?, inspection_status), inspection_notes = COALESCE(?, inspection_notes)
+             WHERE id = ?`
+          ).run(
             status ?? null,
             nextChecklist,
+            inspection_status !== undefined ? String(inspection_status).trim() || null : null,
+            inspection_notes !== undefined ? String(inspection_notes) : null,
             id
           );
           if (status) {
@@ -1499,7 +1605,7 @@ const server = http.createServer(async (req, res) => {
             `INSERT INTO Reservations (id, property_id, guest_id, check_in, check_out, check_in_time, check_out_time, guests_count, total_gbp, source, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`
           ).run(resId, property_id, guest.id, check_in, check_out, cleanInTime, cleanOutTime, Number(guests_count || 2), Number(total_gbp || 0), source || 'Direct');
-          createArrivalPreparationTask(property_id, check_in);
+          createArrivalPreparationTask(property_id, check_in, cleanInTime);
           logAudit(user.id, 'RESERVATION_CREATE', 'Reservation', resId, `${property_id} (${check_in} to ${check_out})`);
           return resId;
         });
@@ -1593,7 +1699,7 @@ const server = http.createServer(async (req, res) => {
             resId
           );
           if (effStatus === 'Checked-Out' && existing.status !== 'Checked-Out') {
-            createCheckoutTurnoverTask(effProperty);
+            createCheckoutTurnoverTask(effProperty, effOut, check_out_time ?? existing.check_out_time ?? '11:00');
           }
           logAudit(user.id, 'RESERVATION_STATUS', 'Reservation', resId, `Updated -> ${effStatus} (${effIn} to ${effOut})`);
         });

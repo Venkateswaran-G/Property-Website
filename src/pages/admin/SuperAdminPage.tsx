@@ -519,7 +519,7 @@ export function SuperAdminPage() {
           onSubmit={handleLogin}
           className="w-full max-w-md rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-8 shadow-[0_18px_45px_-12px_rgba(36,27,19,0.18)]"
         >
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
             AUREVA Executive Portal
           </p>
           <h1 className="mt-2 font-editorial text-3xl text-[#241B13]">Super Admin</h1>
@@ -614,11 +614,11 @@ export function SuperAdminPage() {
                       <td className="py-3 pr-4 font-medium text-[#241B13]">
                         <Link
                           to={ROUTES.admin.propertyDetail(p.id)}
-                          className="inline-flex items-center gap-1 hover:text-[#C8792C] hover:underline"
+                          className="inline-flex items-center gap-1 hover:text-[#9A5A17] hover:underline"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {p.name}
-                          <ChevronRight className="h-4 w-4 shrink-0 text-[#C8792C]" aria-hidden="true" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[#9A5A17]" aria-hidden="true" />
                         </Link>
                       </td>
                       <td className="py-3 pr-4 text-[#5B4632]">{p.region}</td>
@@ -627,7 +627,7 @@ export function SuperAdminPage() {
                         <p className="text-xs text-[#5B4632]">{p.manager_email || 'ops@aureva.co.uk'}</p>
                       </td>
                       <td className="py-3 pr-4 text-xs text-[#5B4632]">
-                        <span className="font-semibold text-[#C8792C]">
+                        <span className="font-semibold text-[#9A5A17]">
                           {formatCurrencyGbp(Math.round(p.nightly_rate_gbp * 0.045))}
                         </span>{' '}
                         (4.5%)
@@ -682,7 +682,7 @@ export function SuperAdminPage() {
                 { label: 'Active', value: userTypeCounts.active, sub: `${userTypeCounts.inactive} inactive` },
               ].map((card) => (
                 <div key={card.label} className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
                   <p className="mt-1 font-editorial text-2xl text-[#241B13]">{card.value}</p>
                   <p className="text-[11px] text-[#5B4632]">{card.sub}</p>
                 </div>
@@ -813,7 +813,7 @@ export function SuperAdminPage() {
 
             {editingUserId && (
               <div className="mt-4 rounded-xl border border-[#C8792C]/50 bg-[#FAF6EE] p-4">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#C8792C]">Editing User</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-[#9A5A17]">Editing User</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
                     Full Name
@@ -940,7 +940,7 @@ export function SuperAdminPage() {
                           <tr className="bg-[#FAF6EE]">
                             <td
                               colSpan={6}
-                              className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C8792C]"
+                              className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A5A17]"
                             >
                               {categoryLabel}
                             </td>
@@ -1245,7 +1245,7 @@ export function SuperAdminPage() {
 
             {editingBookingId && (
               <div className="mt-4 rounded-xl border border-[#C8792C]/50 bg-[#FAF6EE] p-4">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#C8792C]">
+                <p className="text-xs font-medium uppercase tracking-wider text-[#9A5A17]">
                   Editing Booking {editingBookingId}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1576,7 +1576,7 @@ export function SuperAdminPage() {
             <div className="h-2 w-full min-w-24 overflow-hidden rounded-full bg-[#EAE0D0]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  pct === 100 ? 'bg-emerald-600' : pct >= 50 ? 'bg-[#C8792C]' : 'bg-red-500'
+                  pct === 100 ? 'bg-emerald-600' : pct >= 50 ? 'bg-[#A85E1A]' : 'bg-red-500'
                 }`}
                 style={{ width: `${pct}%` }}
               />
@@ -1620,7 +1620,7 @@ export function SuperAdminPage() {
                 { label: 'Avg Completion', value: `${overallPct}%`, sub: 'Across all villas' },
               ].map((card) => (
                 <div key={card.label} className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
                   <p className="mt-1 font-editorial text-2xl text-[#241B13]">{card.value}</p>
                   <p className="text-[11px] text-[#5B4632]">{card.sub}</p>
                 </div>
@@ -1780,7 +1780,7 @@ export function SuperAdminPage() {
                           {villa.name} · {person.name} ({person.id})
                         </td>
                         <td className="py-3 pr-4 font-medium text-[#241B13]">{stock.name}</td>
-                        <td className="py-3 pr-4 text-[#C8792C]">
+                        <td className="py-3 pr-4 text-[#9A5A17]">
                           {stock.inLaundry} {stock.unit}
                         </td>
                         <td className="py-3 pr-4 text-[#5B4632]">{stock.laundrySentTime ?? '09:00 AM'}</td>
@@ -1849,7 +1849,7 @@ export function SuperAdminPage() {
                       <span className="text-xs font-semibold text-[#241B13]">
                         Villa: {a.property_name}{a.room_name ? ` · ${a.room_name}` : ''}
                       </span>
-                      <span className="rounded-md bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#C8792C] border border-[#EAE0D0]">
+                      <span className="rounded-md bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#9A5A17] border border-[#EAE0D0]">
                         Product / Area: {a.category}
                       </span>
                     </div>
@@ -1885,7 +1885,7 @@ export function SuperAdminPage() {
         <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_-8px_rgba(36,27,19,0.08)]">
           <div className="flex items-center justify-between border-b border-[#EAE0D0] pb-4">
             <div>
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#C8792C]">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#9A5A17]">
                 Security &amp; Compliance
               </p>
               <h2 className="mt-0.5 font-editorial text-2xl text-[#241B13]">Recent Audit Logs</h2>

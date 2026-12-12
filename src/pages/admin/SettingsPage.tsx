@@ -135,7 +135,7 @@ export function SettingsPage() {
       <PageHead title="Settings — AUREVA" description="Your account settings" />
       <div className="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="border-b border-[#EAE0D0] pb-5">
-          <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+          <p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
             <SettingsIcon className="h-4 w-4" aria-hidden="true" /> Settings
           </p>
           <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">My Account Settings</h1>

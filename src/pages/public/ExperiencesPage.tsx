@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { CURATED_EXPERIENCES } from '@/data/editorial';
 import { PageHead } from '@/components/common/PageHead';
@@ -27,12 +26,6 @@ export function ExperiencesPage() {
                 </p>
                 <h2 className="mt-2 font-editorial text-3xl text-[#171916]">{exp.title}</h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#343832]">{exp.description}</p>
-                <Link
-                  to={ROUTES.contact}
-                  className="mt-6 inline-block border border-[#171916]/30 px-5 py-2.5 text-xs font-medium tracking-[0.12em] uppercase text-[#171916] hover:border-[#171916] hover:bg-[#171916] hover:text-[#F7F5EF] transition-colors"
-                >
-                  Enquire with Concierge
-                </Link>
               </div>
             </article>
           ))}

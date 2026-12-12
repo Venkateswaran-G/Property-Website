@@ -366,7 +366,7 @@ export function AdminSidebar({
           aria-label={`${isFavorite ? 'Remove' : 'Add'} ${item.label} ${isFavorite ? 'from' : 'to'} favorites`}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
           className={`shrink-0 rounded p-1 transition-colors ${
-            isFavorite ? 'text-[#C8792C]' : 'text-[#5B4632]/40 opacity-0 group-hover:opacity-100 hover:text-[#C8792C]'
+            isFavorite ? 'text-[#9A5A17]' : 'text-[#5B4632]/40 opacity-0 group-hover:opacity-100 hover:text-[#9A5A17]'
           }`}
         >
           <Star className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -387,7 +387,7 @@ export function AdminSidebar({
         collapsed ? 'top-0 left-full ml-2' : 'top-full right-0 mt-1.5'
       }`}
     >
-      <p className="border-b border-[#EAE0D0] px-3 py-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#C8792C]">
+      <p className="border-b border-[#EAE0D0] px-3 py-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#9A5A17]">
         Quick Actions
       </p>
       {quickActions.map((action) => {
@@ -402,7 +402,7 @@ export function AdminSidebar({
             }}
             className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#241B13] hover:bg-[#FAF6EE]"
           >
-            <Icon className="h-4 w-4 shrink-0 text-[#C8792C]" aria-hidden="true" />
+            <Icon className="h-4 w-4 shrink-0 text-[#9A5A17]" aria-hidden="true" />
             {action.label}
           </Link>
         );
@@ -460,7 +460,7 @@ export function AdminSidebar({
           <>
             {!collapsed && favoriteItems.length > 0 && (
               <div className="mb-1">
-                <p className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#C8792C]">
+                <p className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#9A5A17]">
                   Favorites
                 </p>
                 <div className="space-y-0.5">{favoriteItems.map((item) => renderItem(item))}</div>
@@ -469,7 +469,7 @@ export function AdminSidebar({
             {groups.map((group, groupIndex) => (
               <div key={group.label ?? `group-${groupIndex}`} className={collapsed ? 'mt-2 space-y-0.5' : 'mt-1 space-y-0.5'}>
                 {group.label && !collapsed && (
-                  <p className="px-3 pt-3 pb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#C8792C]">
+                  <p className="px-3 pt-3 pb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#9A5A17]">
                     {group.label}
                   </p>
                 )}

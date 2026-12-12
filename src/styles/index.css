@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 @theme {
   --color-espresso: #241B13;
@@ -19,6 +20,9 @@
     background-color: var(--color-ivory);
     color: var(--color-espresso);
     scroll-behavior: smooth;
+    /* Reserve the scrollbar gutter from first paint so the page doesn't reflow
+       (shifting the footer) when the scrollbar appears. */
+    scrollbar-gutter: stable;
   }
 
   body {

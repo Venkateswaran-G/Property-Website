@@ -447,7 +447,7 @@ export function OperationsAdminPage() {
           onSubmit={handleLogin}
           className="w-full max-w-md rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-8 shadow-[0_18px_45px_-12px_rgba(36,27,19,0.18)]"
         >
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
+          <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">
             AUREVA Operations Portal
           </p>
           <h1 className="mt-2 font-editorial text-3xl text-[#241B13]">Operations Admin</h1>
@@ -527,7 +527,7 @@ export function OperationsAdminPage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#C8792C]">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#9A5A17]">
                     Assigned Villa Workspace
                   </p>
                   <h2 className="font-editorial text-2xl text-[#241B13]">{activeVilla.name}</h2>
@@ -566,7 +566,7 @@ export function OperationsAdminPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-                  <div className="flex items-center justify-between text-[#C8792C]">
+                  <div className="flex items-center justify-between text-[#9A5A17]">
                     <span className="text-xs uppercase tracking-wider">Checklist Progress</span>
                     <Sparkles className="h-4 w-4" />
                   </div>
@@ -576,7 +576,7 @@ export function OperationsAdminPage() {
                   <p className="mt-1 text-xs text-[#5B4632]">Daily tasks completed</p>
                 </div>
                 <div className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-                  <div className="flex items-center justify-between text-[#C8792C]">
+                  <div className="flex items-center justify-between text-[#9A5A17]">
                     <span className="text-xs uppercase tracking-wider">Products To Buy</span>
                     <ShoppingCart className="h-4 w-4" />
                   </div>
@@ -882,7 +882,7 @@ export function OperationsAdminPage() {
                                 <tr className="bg-[#FAF6EE]">
                                   <td
                                     colSpan={7}
-                                    className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C8792C]"
+                                    className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A5A17]"
                                   >
                                     {s.category}
                                   </td>
@@ -1134,7 +1134,7 @@ export function OperationsAdminPage() {
                                         );
                                         setActionBanner(`Used 1 backup ${s.unit} of ${s.name} — available stock increased by 1.`);
                                       }}
-                                      className="whitespace-nowrap rounded-lg border border-[#C8792C] bg-[#FAF6EE] px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#C8792C] hover:bg-[#C8792C] hover:text-[#FAF6EE]"
+                                      className="whitespace-nowrap rounded-lg border border-[#C8792C] bg-[#FAF6EE] px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#9A5A17] hover:bg-[#A85E1A] hover:text-[#FAF6EE]"
                                     >
                                       Use Backup (-1)
                                     </button>
@@ -1290,7 +1290,7 @@ export function OperationsAdminPage() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-medium text-[#241B13]">
-                            {s.name} — <span className="text-[#C8792C]">{s.inLaundry} {s.unit}</span>
+                            {s.name} — <span className="text-[#9A5A17]">{s.inLaundry} {s.unit}</span>
                           </p>
                           <div className="flex shrink-0 items-center gap-1.5">
                           {editingLaundryId === s.id ? (

@@ -7,7 +7,7 @@ const toneClasses: Record<BadgeTone, string> = {
   stone: 'bg-[#EAE0D0] text-[#241B13]',
   charcoal: 'bg-[#241B13] text-[#F4D9A0]',
   gold: 'bg-[#5B4632] text-[#F4D9A0] border border-[#F4D9A0]/40',
-  sage: 'bg-[#C8792C]/15 text-[#5B4632]',
+  sage: 'bg-[#A85E1A]/15 text-[#5B4632]',
 };
 
 export interface BadgeProps {

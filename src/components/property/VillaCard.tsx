@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BedDouble, Bath, Users } from 'lucide-react';
+import { ArrowUpRight, BedDouble, Bath, Star, Users } from 'lucide-react';
 import type { Villa } from '@/types/property';
 import { ROUTES } from '@/constants/routes';
 import { formatCurrencyGbp } from '@/utils/format';
@@ -31,13 +31,13 @@ export function VillaCard({ villa }: VillaCardProps) {
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
+            <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#9A5A17]">
               {villa.location} · {villa.propertyType}
             </p>
             <h3 className="mt-1.5 font-editorial text-2xl font-normal text-[#241B13]">
               <Link
                 to={ROUTES.villaDetail(villa.slug)}
-                className="hover:text-[#C8792C] transition-colors"
+                className="hover:text-[#9A5A17] transition-colors"
               >
                 {villa.name}
               </Link>
@@ -58,16 +58,21 @@ export function VillaCard({ villa }: VillaCardProps) {
 
         <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#EAE0D0] pt-4 text-xs text-[#5B4632]">
           <span className="inline-flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+            <Users className="h-3.5 w-3.5 text-[#9A5A17]" aria-hidden="true" />
             Up to {villa.maxGuests} guests
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <BedDouble className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+            <BedDouble className="h-3.5 w-3.5 text-[#9A5A17]" aria-hidden="true" />
             {villa.bedrooms} bedrooms
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Bath className="h-3.5 w-3.5 text-[#C8792C]" aria-hidden="true" />
+            <Bath className="h-3.5 w-3.5 text-[#9A5A17]" aria-hidden="true" />
             {villa.bathrooms} baths
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Star className="h-3.5 w-3.5 fill-[#A85E1A] text-[#9A5A17]" aria-hidden="true" />
+            <span className="font-semibold text-[#241B13]">{villa.rating.toFixed(2)}</span> ({villa.reviewCount}{' '}
+            reviews)
           </span>
         </div>
 

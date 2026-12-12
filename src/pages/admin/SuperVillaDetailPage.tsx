@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, BedDouble, CalendarDays, ClipboardCheck, Coins, Users } from 'lucide-react';
 import { adminApi, getAdminToken, type SuperPropertyDetail } from '@/services/api/admin.api';
 import { formatCurrencyGbp } from '@/utils/format';
-import { formatDateDdMmYyyy } from '@/utils/date';
+import { formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from '@/utils/date';
 import { PageHead } from '@/components/common/PageHead';
 import { Badge } from '@/components/ui/Badge';
 
@@ -41,7 +41,7 @@ function SectionCard({
     <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_-8px_rgba(36,27,19,0.08)]">
       <h2 className="font-editorial text-2xl text-[#241B13]">
         {title}
-        {count !== undefined && <span className="text-[#C8792C]"> ({count})</span>}
+        {count !== undefined && <span className="text-[#9A5A17]"> ({count})</span>}
       </h2>
       <div className="mt-4">{children}</div>
     </section>
@@ -172,7 +172,7 @@ export function SuperVillaDetailPage() {
         <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_-8px_rgba(36,27,19,0.08)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#C8792C]">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#9A5A17]">
                 {property.region} · {property.property_type}
               </p>
               <h1 className="mt-1 font-editorial text-4xl text-[#241B13]">{property.name}</h1>
@@ -264,8 +264,8 @@ export function SuperVillaDetailPage() {
             return (
               <div key={card.label} className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
-                  <Icon className="h-4 w-4 text-[#C8792C]" aria-hidden="true" />
+                  <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
+                  <Icon className="h-4 w-4 text-[#9A5A17]" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-editorial text-2xl text-[#241B13]">{card.value}</p>
               </div>
@@ -425,7 +425,7 @@ export function SuperVillaDetailPage() {
                       <td className="py-3 pr-4 font-medium text-[#241B13]">{task.task_type}</td>
                       <td className="py-3 pr-4 text-[#5B4632]">{task.room_name || '—'}</td>
                       <td className="py-3 pr-4 text-[#5B4632]">{task.assigned_name || 'Unassigned'}</td>
-                      <td className="py-3 pr-4 text-[#5B4632]">{formatDateDdMmYyyy(task.due_date)}</td>
+                      <td className="py-3 pr-4 text-[#5B4632]">{formatDateTimeDdMmYyyy(task.due_date)}</td>
                       <td className="py-3 pr-4 text-[#5B4632]">{task.checklist_completed} done</td>
                       <td className="py-3">
                         <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${pillClass(task.status, ['Room Ready', 'Approved'])}`}>

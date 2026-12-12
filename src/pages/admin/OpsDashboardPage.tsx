@@ -201,7 +201,7 @@ export function OpsDashboardPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D0] pb-5">
           <div>
-            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">Operations Admin</p>
+            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#9A5A17]">Operations Admin</p>
             <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">Today&apos;s Operations</h1>
             <p className="mt-1 text-xs text-[#5B4632]">
               {todayDdMmYyyy()}
@@ -233,8 +233,8 @@ export function OpsDashboardPage() {
             const content = (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs uppercase tracking-wider text-[#C8792C]">{card.label}</p>
-                  <Icon className="h-4 w-4 text-[#C8792C]" aria-hidden="true" />
+                  <p className="text-xs uppercase tracking-wider text-[#9A5A17]">{card.label}</p>
+                  <Icon className="h-4 w-4 text-[#9A5A17]" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-editorial text-3xl text-[#241B13]">{card.value}</p>
                 <p className="mt-1 text-xs text-[#5B4632]">{card.sub}</p>
@@ -260,7 +260,7 @@ export function OpsDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Arrivals Today ({arrivalsToday.length})</h2>
-              <Link to="/admin/operations/bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/operations/bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 All bookings <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -276,7 +276,7 @@ export function OpsDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Departures Today ({departuresToday.length})</h2>
-              <Link to="/admin/operations/bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/operations/bookings" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 All bookings <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -317,7 +317,7 @@ export function OpsDashboardPage() {
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-2xl text-[#241B13]">Open Alerts ({openAlerts.length})</h2>
-              <Link to="/admin/operations?tab=alerts" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#C8792C] hover:text-[#241B13]">
+              <Link to="/admin/operations?tab=alerts" className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#9A5A17] hover:text-[#241B13]">
                 View all <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -327,7 +327,7 @@ export function OpsDashboardPage() {
               ) : (
                 openAlerts.slice(0, 5).map((a) => (
                   <div key={a.id} className="flex items-start gap-2.5 rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] px-4 py-3">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C8792C]" aria-hidden="true" />
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5A17]" aria-hidden="true" />
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-[#241B13]">
                         {a.description}
