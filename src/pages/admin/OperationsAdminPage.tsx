@@ -1,9 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
   CheckSquare,
-  Home,
-  LogOut,
   PackageCheck,
   Plus,
   ShoppingCart,
@@ -23,6 +21,8 @@ import { PageHead } from '@/components/common/PageHead';
 import { Badge } from '@/components/ui/Badge';
 
 type OpsTab = 'my-villa' | 'alerts';
+
+const OPS_TABS: OpsTab[] = ['my-villa', 'alerts'];
 
 interface BuyRequest {
   id: string;
@@ -68,7 +68,9 @@ export function OperationsAdminPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [tab, setTab] = useState<OpsTab>('my-villa');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab: OpsTab = OPS_TABS.includes(tabParam as OpsTab) ? (tabParam as OpsTab) : 'my-villa';
   const [villaProfile, setVillaProfile] = useState<CaretakerProfile>(() => loadCaretakerProfiles()[0]!);
   const [selectedVillaId, setSelectedVillaId] = useState<string>(
     () => loadCaretakerProfiles()[0]!.assignedVillas[0]!.id
@@ -382,10 +384,34 @@ export function OperationsAdminPage() {
     adminApi
       .me()
       .then((res) => {
+        const allowed = res.user.roles.some((r) => r.scope === 'operations' || r.scope === 'super');
+        if (!allowed) {
+          setAdminToken(null);
+          return;
+        }
         setUser(res.user);
         return loadAll();
       })
       .catch(() => setAdminToken(null));
+  }, [loadAll]);
+
+  // The workspace follows the signed-in person: caretaker profiles whose email
+  // matches the login become the active workspace (their assigned villas).
+  useEffect(() => {
+    if (!user) return;
+    const match = loadCaretakerProfiles().find((p) => p.email === user.email);
+    if (match && match.id !== villaProfile.id) {
+      setVillaProfile(match);
+      setSelectedVillaId(match.assignedVillas[0]!.id);
+    }
+  }, [user, villaProfile.id]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (getAdminToken()) loadAll().catch(() => {});
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [loadAll]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -394,6 +420,11 @@ export function OperationsAdminPage() {
     setLoading(true);
     try {
       const res = await adminApi.login(email, password);
+      const allowed = res.user.roles.some((r) => r.scope === 'operations' || r.scope === 'super');
+      if (!allowed) {
+        setAuthError('This account does not have Operations access. Please sign in with an operations account.');
+        return;
+      }
       setAdminToken(res.token);
       setUser(res.user);
       await loadAll();
@@ -403,6 +434,10 @@ export function OperationsAdminPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'new-task') setShowAddChecklist(true);
+  }, [searchParams]);
 
   if (!user) {
     return (
@@ -464,54 +499,11 @@ export function OperationsAdminPage() {
     <div className="bg-[#FAF6EE] py-10">
       <PageHead title="Operations Admin" description="AUREVA Physical Villa Operations" />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE0D0] pb-5">
-          <div>
-            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
-              Operations Admin · {user.full_name} ({user.roles.map((r) => r.name).join(', ')})
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">
-              Villa Operations &amp; Inventory Engine
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAdminToken(null);
-              setUser(null);
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#EAE0D0] bg-[#FFFFFF] px-4 py-2 text-xs font-medium uppercase tracking-wider text-[#5B4632] hover:border-[#5B4632]"
-          >
-            <LogOut className="h-3.5 w-3.5" /> Sign Out
-          </button>
-        </div>
-
         {actionBanner && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900">
             {actionBanner}
           </div>
         )}
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'my-villa', label: 'My Villa Operations', icon: Home },
-              { id: 'alerts', label: `Alerts (${alerts.filter((a) => a.status !== 'Resolved').length})`, icon: AlertTriangle },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium uppercase tracking-wider ${tab === t.id ? 'bg-[#5B4632] text-[#FAF6EE]' : 'bg-[#FFFFFF] text-[#5B4632]'
-                  }`}
-              >
-                <Icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
 
         {tab === 'my-villa' && (() => {
           const activeVilla =
@@ -528,6 +520,11 @@ export function OperationsAdminPage() {
           );
           return (
             <div className="mt-6 space-y-6">
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <strong className="font-semibold">Local workspace (this browser only).</strong> Checklist, stock and
+                laundry edits here are stored only in this browser. For shared live data use the sidebar pages:
+                Rooms, Housekeeping, Maintenance, Laundry and Inventory.
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-[#C8792C]">

@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS Users (
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL,
   department TEXT,
+  mobile TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -236,6 +237,8 @@ CREATE TABLE IF NOT EXISTS Reservations (
   guest_id TEXT NOT NULL REFERENCES Guests(id),
   check_in TEXT NOT NULL,
   check_out TEXT NOT NULL,
+  check_in_time TEXT,
+  check_out_time TEXT,
   guests_count INTEGER NOT NULL,
   total_gbp REAL NOT NULL,
   paid_gbp REAL NOT NULL DEFAULT 0,

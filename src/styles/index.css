@@ -21,10 +21,16 @@
     scroll-behavior: smooth;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
+  body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Serif is reserved for explicitly branded headings (.font-editorial);
+     everything else uses the highly legible Inter sans stack. */
   .font-editorial {
     font-family: var(--font-serif);
   }

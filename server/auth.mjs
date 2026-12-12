@@ -63,7 +63,7 @@ export function verifyToken(token) {
 
 export function getUserWithRoles(userId) {
   const user = db
-    .prepare('SELECT id, email, full_name, department, is_active FROM Users WHERE id = ?')
+    .prepare('SELECT id, email, full_name, department, mobile, is_active FROM Users WHERE id = ?')
     .get(userId);
   if (!user || !user.is_active) return null;
   const roles = db

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { PublicHeader } from '@/components/navigation/PublicHeader';
 import { PublicFooter } from '@/components/navigation/PublicFooter';
+import { ToastNotification } from '@/components/common/ToastNotification';
 
 const SCROLL_STORAGE_KEY = 'aureva_scroll_positions';
 
@@ -76,6 +77,7 @@ export function PublicLayout() {
         Skip to content
       </a>
       <PublicHeader />
+      <ToastNotification />
       <main id="main-content" className="flex-1">
         <Outlet />
       </main>

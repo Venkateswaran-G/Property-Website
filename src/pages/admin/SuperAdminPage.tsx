@@ -1,17 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Building2,
-  CalendarDays,
-  ClipboardCheck,
-  LogOut,
-  Plus,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, Plus, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import { ROUTES } from '@/constants/routes';
 import {
   adminApi,
   getAdminToken,
@@ -23,10 +13,13 @@ import {
 } from '@/services/api/admin.api';
 import { loadCaretakerProfiles, type CaretakerProfile } from '@/data/caretakerData';
 import { formatCurrencyGbp } from '@/utils/format';
+import { formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from '@/utils/date';
 import { PageHead } from '@/components/common/PageHead';
 import { Badge } from '@/components/ui/Badge';
 
 type SuperTab = 'properties' | 'users' | 'bookings' | 'staff' | 'alerts' | 'audit';
+
+const SUPER_TABS: SuperTab[] = ['properties', 'users', 'bookings', 'staff', 'alerts', 'audit'];
 
 const BOOKING_STATUSES = ['Pending', 'Confirmed', 'Checked-In', 'Checked-Out', 'Cancelled'] as const;
 
@@ -38,14 +31,21 @@ const BOOKING_STATUS_CLASSES: Record<string, string> = {
   Cancelled: 'border-red-200 bg-red-50 text-red-700',
 };
 
+function userCategoryOf(u: SuperUser): 'super' | 'operations' | 'guest' {
+  return u.role_scopes.includes('super') ? 'super' : u.role_names.length > 0 ? 'operations' : 'guest';
+}
+
 export function SuperAdminPage() {
+  const navigate = useNavigate();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [email, setEmail] = useState('super@aureva.co.uk');
   const [password, setPassword] = useState('SuperAdmin123!');
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<Awaited<ReturnType<typeof adminApi.getSuperDashboard>> | null>(null);
   const [caretakers, setCaretakers] = useState<CaretakerProfile[]>(() => loadCaretakerProfiles());
-  const [tab, setTab] = useState<SuperTab>('properties');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab: SuperTab = SUPER_TABS.includes(tabParam as SuperTab) ? (tabParam as SuperTab) : 'properties';
   const [propSearch, setPropSearch] = useState('');
   const [alertVillaFilter, setAlertVillaFilter] = useState('All');
   const [alertCategoryFilter, setAlertCategoryFilter] = useState('All');
@@ -55,6 +55,7 @@ export function SuperAdminPage() {
   const [actionBanner, setActionBanner] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
+  const [userCategoryFilter, setUserCategoryFilter] = useState<'all' | 'super' | 'operations' | 'guest'>('all');
   const [bookingSearch, setBookingSearch] = useState('');
   const [bookingStatusFilter, setBookingStatusFilter] = useState('All');
   const [showAddUser, setShowAddUser] = useState(false);
@@ -83,6 +84,8 @@ export function SuperAdminPage() {
     guest_email: '',
     check_in: '',
     check_out: '',
+    check_in_time: '15:00',
+    check_out_time: '11:00',
     guests_count: '2',
     total_gbp: '',
     source: 'Direct',
@@ -95,6 +98,8 @@ export function SuperAdminPage() {
     guest_email: '',
     check_in: '',
     check_out: '',
+    check_in_time: '15:00',
+    check_out_time: '11:00',
     guests_count: '2',
     total_gbp: '',
     source: 'Direct',
@@ -117,15 +122,45 @@ export function SuperAdminPage() {
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
+    return users.filter((u) => {
+      if (userCategoryFilter !== 'all' && userCategoryOf(u) !== userCategoryFilter) return false;
+      if (!q) return true;
+      return (
         u.full_name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         (u.department ?? '').toLowerCase().includes(q) ||
         u.role_names.join(' ').toLowerCase().includes(q)
+      );
+    });
+  }, [users, userSearch, userCategoryFilter]);
+
+  const userTypeCounts = useMemo(
+    () => ({
+      total: users.length,
+      staff: users.filter((u) => u.role_names.length > 0).length,
+      superAdmins: users.filter((u) => u.role_scopes.includes('super')).length,
+      operationsStaff: users.filter((u) => u.role_names.length > 0 && !u.role_scopes.includes('super')).length,
+      guests: users.filter((u) => u.role_names.length === 0).length,
+      active: users.filter((u) => u.is_active === 1).length,
+      inactive: users.filter((u) => u.is_active !== 1).length,
+    }),
+    [users]
+  );
+
+  const hasActiveUserFilters = userSearch.trim() !== '' || userCategoryFilter !== 'all';
+
+  const clearUserFilters = () => {
+    setUserSearch('');
+    setUserCategoryFilter('all');
+  };
+
+  // Super Administrators first, then Operations Staff, then Guest Users — alphabetical within each category.
+  const sortedUsers = useMemo(() => {
+    const categoryRank = (u: SuperUser) => (userCategoryOf(u) === 'super' ? 0 : userCategoryOf(u) === 'operations' ? 1 : 2);
+    return [...filteredUsers].sort(
+      (a, b) => categoryRank(a) - categoryRank(b) || a.full_name.localeCompare(b.full_name)
     );
-  }, [users, userSearch]);
+  }, [filteredUsers]);
 
   const filteredBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
@@ -193,9 +228,13 @@ export function SuperAdminPage() {
     guest_email: string;
     check_in: string;
     check_out: string;
+    check_in_time?: string;
+    check_out_time?: string;
     guests_count: string;
     total_gbp: string;
   }): string | null => {
+    if (draft.check_in_time && !/^\d{2}:\d{2}$/.test(draft.check_in_time)) return 'Enter a valid check-in time.';
+    if (draft.check_out_time && !/^\d{2}:\d{2}$/.test(draft.check_out_time)) return 'Enter a valid check-out time.';
     if (!draft.property_id) return 'Select a property.';
     if (!draft.guest_name.trim()) return 'Guest name is required.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.guest_email.trim())) return 'Enter a valid guest email.';
@@ -320,6 +359,8 @@ export function SuperAdminPage() {
         guest_email: newBookingDraft.guest_email.trim(),
         check_in: newBookingDraft.check_in,
         check_out: newBookingDraft.check_out,
+        check_in_time: newBookingDraft.check_in_time,
+        check_out_time: newBookingDraft.check_out_time,
         guests_count: Number(newBookingDraft.guests_count),
         total_gbp: Number(newBookingDraft.total_gbp),
         source: newBookingDraft.source,
@@ -330,6 +371,8 @@ export function SuperAdminPage() {
         guest_email: '',
         check_in: '',
         check_out: '',
+        check_in_time: '15:00',
+        check_out_time: '11:00',
         guests_count: '2',
         total_gbp: '',
         source: 'Direct',
@@ -354,6 +397,8 @@ export function SuperAdminPage() {
       guest_email: booking.guest_email,
       check_in: booking.check_in,
       check_out: booking.check_out,
+      check_in_time: booking.check_in_time || '15:00',
+      check_out_time: booking.check_out_time || '11:00',
       guests_count: String(booking.guests_count),
       total_gbp: String(booking.total_gbp),
       source: booking.source,
@@ -375,6 +420,8 @@ export function SuperAdminPage() {
         guest_email: bookingEditDraft.guest_email.trim(),
         check_in: bookingEditDraft.check_in,
         check_out: bookingEditDraft.check_out,
+        check_in_time: bookingEditDraft.check_in_time,
+        check_out_time: bookingEditDraft.check_out_time,
         guests_count: Number(bookingEditDraft.guests_count),
         total_gbp: Number(bookingEditDraft.total_gbp),
         source: bookingEditDraft.source,
@@ -425,6 +472,12 @@ export function SuperAdminPage() {
     adminApi
       .me()
       .then((res) => {
+        const isSuper = res.user.roles.some((r) => r.scope === 'super');
+        if (!isSuper) {
+          setAdminToken(null);
+          setError('This account does not have Super Admin access. Use an operations account in the Operations panel.');
+          return;
+        }
         setUser(res.user);
         return loadSuper().then(() => loadUsersBookings());
       })
@@ -438,6 +491,11 @@ export function SuperAdminPage() {
     setError(null);
     try {
       const res = await adminApi.login(email, password);
+      const isSuper = res.user.roles.some((r) => r.scope === 'super');
+      if (!isSuper) {
+        setError('This account does not have Super Admin access. Use an operations account in the Operations panel.');
+        return;
+      }
       setAdminToken(res.token);
       setUser(res.user);
       await loadSuper();
@@ -446,6 +504,12 @@ export function SuperAdminPage() {
       setError(err instanceof Error ? err.message : 'Login failed');
     }
   };
+
+  useEffect(() => {
+    const action = searchParams.get('action');
+    if (action === 'new-booking') setShowAddBooking(true);
+    if (action === 'new-user') setShowAddUser(true);
+  }, [searchParams]);
 
   if (!user || !data) {
     return (
@@ -496,28 +560,6 @@ export function SuperAdminPage() {
     <div className="bg-[#FAF6EE] py-10">
       <PageHead title="Super Admin" description="AUREVA Business & Operations Control" />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE0D0] pb-5">
-          <div>
-            <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8792C]">
-              Super Admin · {user.full_name}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl text-[#241B13]">
-              Executive Business &amp; Operations Control
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAdminToken(null);
-              setUser(null);
-              setData(null);
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#EAE0D0] bg-[#FFFFFF] px-4 py-2 text-xs font-medium uppercase tracking-wider text-[#5B4632]"
-          >
-            <LogOut className="h-3.5 w-3.5" /> Sign Out
-          </button>
-        </div>
-
         {actionBanner && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900">
             {actionBanner}
@@ -530,56 +572,15 @@ export function SuperAdminPage() {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Total Residences</p>
-            <p className="mt-2 font-editorial text-3xl text-[#241B13]">{data.kpis.totalProperties}</p>
-          </div>
-          <div className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Unresolved Ops Alerts</p>
-            <p className="mt-2 font-editorial text-3xl text-[#241B13]">{data.kpis.unresolvedAlerts}</p>
-          </div>
-          <div className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-5">
-            <p className="text-xs uppercase tracking-wider text-[#C8792C]">Authorised Staff</p>
-            <p className="mt-2 font-editorial text-3xl text-[#241B13]">{data.kpis.staffCount}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'properties', label: `Properties (${data.properties.length})`, icon: Building2 },
-              { id: 'users', label: `Users (${users.length})`, icon: Users },
-              { id: 'bookings', label: `Bookings (${bookings.length})`, icon: CalendarDays },
-              { id: 'staff', label: 'Staff & Checklists', icon: ClipboardCheck },
-              { id: 'alerts', label: `Ops Alerts (${data.kpis.unresolvedAlerts})`, icon: AlertTriangle },
-              { id: 'audit', label: 'Audit Logs', icon: ShieldCheck },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
-                  tab === t.id
-                    ? 'bg-[#5B4632] text-[#FAF6EE] shadow-sm'
-                    : 'bg-[#FFFFFF] text-[#5B4632] hover:bg-[#EFE7D8]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
-
         {tab === 'properties' && (
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_-8px_rgba(36,27,19,0.08)]">
             <div className="flex flex-col justify-between gap-4 border-b border-[#EAE0D0] pb-4 sm:flex-row sm:items-center">
-              <h2 className="font-editorial text-2xl text-[#241B13]">
-                18 UK Villas — Status
-              </h2>
+              <div>
+                <h2 className="font-editorial text-2xl text-[#241B13]">18 UK Villas — Status</h2>
+                <p className="mt-1 text-xs text-[#5B4632]">
+                  Click any villa to open its full detail page — rooms, bookings, alerts and housekeeping.
+                </p>
+              </div>
               <div className="relative w-full sm:w-64">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5B4632]" />
                 <input
@@ -604,8 +605,22 @@ export function SuperAdminPage() {
                 </thead>
                 <tbody className="divide-y divide-[#EAE0D0]/60">
                   {filteredProperties.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#FAF6EE]/60">
-                      <td className="py-3 pr-4 font-medium text-[#241B13]">{p.name}</td>
+                    <tr
+                      key={p.id}
+                      className="cursor-pointer hover:bg-[#FAF6EE]/80"
+                      title={`Open ${p.name} details`}
+                      onClick={() => navigate(ROUTES.admin.propertyDetail(p.id))}
+                    >
+                      <td className="py-3 pr-4 font-medium text-[#241B13]">
+                        <Link
+                          to={ROUTES.admin.propertyDetail(p.id)}
+                          className="inline-flex items-center gap-1 hover:text-[#C8792C] hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {p.name}
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[#C8792C]" aria-hidden="true" />
+                        </Link>
+                      </td>
                       <td className="py-3 pr-4 text-[#5B4632]">{p.region}</td>
                       <td className="py-3 pr-4">
                         <p className="font-medium text-[#241B13]">{p.manager_name || 'Arthur Pendelton'}</p>
@@ -656,6 +671,57 @@ export function SuperAdminPage() {
                   <Plus className="h-3.5 w-3.5" /> Add User
                 </button>
               </div>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                { label: 'Total Users', value: userTypeCounts.total, sub: 'All accounts' },
+                { label: 'Super Admins', value: userTypeCounts.superAdmins, sub: 'Super scope access' },
+                { label: 'Operations Staff', value: userTypeCounts.operationsStaff, sub: 'Daily operations roles' },
+                { label: 'Guest Users', value: userTypeCounts.guests, sub: 'No staff role' },
+                { label: 'Active', value: userTypeCounts.active, sub: `${userTypeCounts.inactive} inactive` },
+              ].map((card) => (
+                <div key={card.label} className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+                  <p className="mt-1 font-editorial text-2xl text-[#241B13]">{card.value}</p>
+                  <p className="text-[11px] text-[#5B4632]">{card.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {[
+                { id: 'all' as const, label: `All Users (${userTypeCounts.total})` },
+                { id: 'super' as const, label: `Super Admins (${userTypeCounts.superAdmins})` },
+                { id: 'operations' as const, label: `Operations Staff (${userTypeCounts.operationsStaff})` },
+                { id: 'guest' as const, label: `Guests (${userTypeCounts.guests})` },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setUserCategoryFilter(pill.id)}
+                  aria-pressed={userCategoryFilter === pill.id}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider transition-colors ${
+                    userCategoryFilter === pill.id
+                      ? 'bg-[#5B4632] text-[#FAF6EE]'
+                      : 'border border-[#EAE0D0] bg-white text-[#5B4632] hover:bg-[#EFE7D8]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+              {hasActiveUserFilters && (
+                <button
+                  type="button"
+                  onClick={clearUserFilters}
+                  className="rounded-full border border-red-300 bg-white px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-red-700 hover:bg-red-50"
+                >
+                  Clear Filters
+                </button>
+              )}
+              <span className="text-xs text-[#5B4632]">
+                Showing {filteredUsers.length} of {users.length} users
+              </span>
             </div>
 
             {showAddUser && (
@@ -851,12 +917,36 @@ export function SuperAdminPage() {
                   {filteredUsers.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-4 text-xs text-[#5B4632]">
-                        No users found. Use &ldquo;+ Add User&rdquo; to create one.
+                        {hasActiveUserFilters
+                          ? 'No users match your filters. Clear filters or try a different search.'
+                          : 'No users found. Use “+ Add User” to create one.'}
                       </td>
                     </tr>
                   )}
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#FAF6EE]/60">
+                  {sortedUsers.map((u) => {
+                    const category = userCategoryOf(u);
+                    const isFirstOfCategory =
+                      sortedUsers.findIndex((x) => userCategoryOf(x) === category) ===
+                      sortedUsers.indexOf(u);
+                    const categoryLabel =
+                      category === 'super'
+                        ? `Super Administrators (${sortedUsers.filter((x) => userCategoryOf(x) === 'super').length})`
+                        : category === 'operations'
+                          ? `Operations Staff (${sortedUsers.filter((x) => userCategoryOf(x) === 'operations').length})`
+                          : `Guest Users (${sortedUsers.filter((x) => userCategoryOf(x) === 'guest').length})`;
+                    return (
+                      <Fragment key={u.id}>
+                        {isFirstOfCategory && (
+                          <tr className="bg-[#FAF6EE]">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C8792C]"
+                            >
+                              {categoryLabel}
+                            </td>
+                          </tr>
+                        )}
+                        <tr className="hover:bg-[#FAF6EE]/60">
                       <td className="py-3 pr-4">
                         <p className="font-medium text-[#241B13]">{u.full_name}</p>
                         <p className="text-xs text-[#5B4632]">{u.email}</p>
@@ -876,7 +966,7 @@ export function SuperAdminPage() {
                           {u.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 text-xs text-[#5B4632]">{u.created_at?.slice(0, 10) || '—'}</td>
+                      <td className="py-3 pr-4 text-xs text-[#5B4632]">{formatDateDdMmYyyy(u.created_at)}</td>
                       <td className="py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button
@@ -929,8 +1019,10 @@ export function SuperAdminPage() {
                           )}
                         </div>
                       </td>
-                    </tr>
-                  ))}
+                        </tr>
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1066,6 +1158,24 @@ export function SuperAdminPage() {
                           total_gbp: suggestedTotal(d.property_id, d.check_in, e.target.value) || d.total_gbp,
                         }))
                       }
+                      className="mt-1 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13]"
+                    />
+                  </label>
+                  <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
+                    Check-in Time
+                    <input
+                      type="time"
+                      value={newBookingDraft.check_in_time}
+                      onChange={(e) => setNewBookingDraft((d) => ({ ...d, check_in_time: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13]"
+                    />
+                  </label>
+                  <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
+                    Check-out Time
+                    <input
+                      type="time"
+                      value={newBookingDraft.check_out_time}
+                      onChange={(e) => setNewBookingDraft((d) => ({ ...d, check_out_time: e.target.value }))}
                       className="mt-1 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13]"
                     />
                   </label>
@@ -1223,6 +1333,24 @@ export function SuperAdminPage() {
                     />
                   </label>
                   <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
+                    Check-in Time
+                    <input
+                      type="time"
+                      value={bookingEditDraft.check_in_time}
+                      onChange={(e) => setBookingEditDraft((d) => ({ ...d, check_in_time: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13]"
+                    />
+                  </label>
+                  <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
+                    Check-out Time
+                    <input
+                      type="time"
+                      value={bookingEditDraft.check_out_time}
+                      onChange={(e) => setBookingEditDraft((d) => ({ ...d, check_out_time: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAE0D0] bg-white px-3 py-2 text-sm text-[#241B13]"
+                    />
+                  </label>
+                  <label className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
                     Guests
                     <input
                       type="number"
@@ -1314,7 +1442,7 @@ export function SuperAdminPage() {
                       </td>
                       <td className="py-3 pr-4 text-[#5B4632]">{b.property_name}</td>
                       <td className="whitespace-nowrap py-3 pr-4 text-[#5B4632]">
-                        {b.check_in} → {b.check_out}
+                        {formatDateDdMmYyyy(b.check_in)} ({b.check_in_time || '15:00'}) → {formatDateDdMmYyyy(b.check_out)} ({b.check_out_time || '11:00'})
                         <span className="block text-[11px]">
                           {nightsBetween(b.check_in, b.check_out)} night(s)
                         </span>
@@ -1384,105 +1512,288 @@ export function SuperAdminPage() {
           </section>
         )}
 
-        {tab === 'staff' && (
+        {tab === 'staff' && (() => {
+          const villaRows = caretakers.flatMap((person) =>
+            person.assignedVillas.map((villa) => {
+              const total = villa.checklist.length;
+              const done = villa.checklist.filter((c) => c.done).length;
+              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+              return { person, villa, total, done, pct, pending: total - done };
+            })
+          );
+          const staffRows = caretakers
+            .map((person) => {
+              const total = person.assignedVillas.reduce((sum, v) => sum + v.checklist.length, 0);
+              const done = person.assignedVillas.reduce(
+                (sum, v) => sum + v.checklist.filter((c) => c.done).length,
+                0
+              );
+              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+              const onTime = person.assignedVillas.length
+                ? Math.round(
+                    person.assignedVillas.reduce((sum, v) => sum + v.onTimeRatePct, 0) /
+                      person.assignedVillas.length
+                  )
+                : 0;
+              const commission = person.assignedVillas.reduce((sum, v) => sum + v.earnedCommissionGbp, 0);
+              return {
+                person,
+                villaCount: person.assignedVillas.length,
+                villaNames: person.assignedVillas.map((v) => v.name).join(', '),
+                total,
+                done,
+                pct,
+                pending: total - done,
+                onTime,
+                commission,
+              };
+            })
+            .sort((a, b) => a.pct - b.pct);
+          const totals = {
+            caretakers: caretakers.length,
+            villas: villaRows.length,
+            tasksTotal: villaRows.reduce((sum, r) => sum + r.total, 0),
+            tasksDone: villaRows.reduce((sum, r) => sum + r.done, 0),
+            tasksPending: villaRows.reduce((sum, r) => sum + r.pending, 0),
+          };
+          const overallPct =
+            totals.tasksTotal > 0 ? Math.round((totals.tasksDone / totals.tasksTotal) * 100) : 0;
+          const pendingTasks = caretakers.flatMap((person) =>
+            person.assignedVillas.flatMap((villa) =>
+              villa.checklist
+                .filter((c) => !c.done)
+                .map((task) => ({ person, villa, task }))
+            )
+          );
+          const laundryRows = caretakers.flatMap((person) =>
+            person.assignedVillas.flatMap((villa) =>
+              villa.stock
+                .filter((s) => s.category === 'Clothes & Linen' && (s.inLaundry ?? 0) > 0)
+                .map((stock) => ({ person, villa, stock }))
+            )
+          );
+          const progressBar = (pct: number) => (
+            <div className="h-2 w-full min-w-24 overflow-hidden rounded-full bg-[#EAE0D0]">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  pct === 100 ? 'bg-emerald-600' : pct >= 50 ? 'bg-[#C8792C]' : 'bg-red-500'
+                }`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          );
+          const workloadStatus = (pct: number) =>
+            pct === 100
+              ? { label: 'Complete', classes: 'border-emerald-200 bg-emerald-50 text-emerald-800' }
+              : pct >= 50
+                ? { label: 'On Track', classes: 'border-[#C6A46A]/60 bg-[#F7F5EF] text-[#5B4632]' }
+                : { label: 'Needs Attention', classes: 'border-red-200 bg-red-50 text-red-700' };
+
+          return (
           <section className="rounded-2xl border border-[#EAE0D0] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_-8px_rgba(36,27,19,0.08)]">
             <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-2xl text-[#241B13]">
-              Staff Work Progress &amp; Live Checklists
-            </h2>
-            <button
-              type="button"
-              onClick={() => setCaretakers(loadCaretakerProfiles())}
-              className="rounded-lg border border-[#EAE0D0] bg-[#FAF6EE] px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[#5B4632] hover:border-[#5B4632]"
-            >
-              Refresh Progress
-            </button>
-          </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {caretakers.flatMap((person) =>
-              person.assignedVillas.map((villa) => {
-                const doneCount = villa.checklist.filter((c) => c.done).length;
-                const totalCount = villa.checklist.length;
-                const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-                const pendingItems = villa.checklist.filter((c) => !c.done);
-                return (
-                  <div
-                    key={`${person.id}-${villa.id}`}
-                    className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium text-[#241B13]">{villa.name}</p>
-                        <p className="text-xs text-[#5B4632]">
-                          Assigned: <strong>{person.name}</strong> ({person.id}) · On-time: {villa.onTimeRatePct}% · Commission: {formatCurrencyGbp(villa.earnedCommissionGbp)}
-                        </p>
-                      </div>
-                      <Badge tone={pct === 100 ? 'gold' : 'charcoal'}>
-                        {doneCount} / {totalCount} ({pct}%)
-                      </Badge>
-                    </div>
-                    <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
-                      <div
-                        className="h-full rounded-full bg-[#C8792C] transition-all duration-300"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <div className="mt-3 space-y-1 text-xs">
-                      {villa.checklist.map((c) => (
-                        <div key={c.id} className="flex items-center justify-between gap-2">
-                          <span className={c.done ? 'text-emerald-800 font-medium' : 'text-[#5B4632]'}>
-                            {c.done ? '✓' : '○'} {c.task}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-[#5B4632]">{c.time}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {pendingItems.length > 0 && (
-                      <p className="mt-2 text-[11px] font-medium text-red-700">
-                        {pendingItems.length} task(s) pending completion
-                      </p>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+              <h2 className="font-editorial text-2xl text-[#241B13]">Staff Performance &amp; Villa Workload</h2>
+              <button
+                type="button"
+                onClick={() => setCaretakers(loadCaretakerProfiles())}
+                className="rounded-lg border border-[#EAE0D0] bg-[#FAF6EE] px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[#5B4632] hover:border-[#5B4632]"
+              >
+                Refresh Progress
+              </button>
+            </div>
+            <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <strong className="font-semibold">Local checklist data (this browser only).</strong> Live operational
+              work now runs on server data: Housekeeping, Maintenance, Laundry and Inventory in the sidebar. This
+              view remains for the caretaker workspace checklists until the cutover decision is made.
+            </div>
 
-          <div className="mt-8 border-t border-[#EAE0D0] pt-6">
-            <h3 className="font-editorial text-2xl text-[#241B13]">
-              Laundry Dispatch &amp; Return Schedule (All Villas)
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                { label: 'Caretakers', value: String(totals.caretakers), sub: 'With assigned villas' },
+                { label: 'Assigned Villas', value: String(totals.villas), sub: 'In this workspace' },
+                {
+                  label: 'Tasks Completed',
+                  value: `${totals.tasksDone} / ${totals.tasksTotal}`,
+                  sub: `${overallPct}% complete`,
+                },
+                { label: 'Pending Tasks', value: String(totals.tasksPending), sub: 'Awaiting completion' },
+                { label: 'Avg Completion', value: `${overallPct}%`, sub: 'Across all villas' },
+              ].map((card) => (
+                <div key={card.label} className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-[#C8792C]">{card.label}</p>
+                  <p className="mt-1 font-editorial text-2xl text-[#241B13]">{card.value}</p>
+                  <p className="text-[11px] text-[#5B4632]">{card.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            <h3 className="mt-6 font-editorial text-xl text-[#241B13]">Staff Performance</h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EAE0D0] text-[11px] uppercase tracking-wider text-[#5B4632]">
+                    <th className="py-3 pr-4">Caretaker</th>
+                    <th className="py-3 pr-4">Assigned Villas</th>
+                    <th className="py-3 pr-4">Task Progress</th>
+                    <th className="py-3 pr-4">Pending</th>
+                    <th className="py-3 pr-4">On-Time</th>
+                    <th className="py-3">Commission Earned</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE0D0]/60">
+                  {staffRows.map((row) => (
+                    <tr key={row.person.id} className="hover:bg-[#FAF6EE]/60">
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-[#241B13]">{row.person.name}</p>
+                        <p className="text-xs text-[#5B4632]">{row.person.id}</p>
+                      </td>
+                      <td className="max-w-56 py-3 pr-4 text-[#5B4632]">
+                        <p>{row.villaCount} villa(s)</p>
+                        <p className="truncate text-xs" title={row.villaNames}>
+                          {row.villaNames}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2">
+                          <span className="min-w-28 flex-1">{progressBar(row.pct)}</span>
+                          <span className="text-xs whitespace-nowrap text-[#5B4632]">
+                            {row.done}/{row.total} ({row.pct}%)
+                          </span>
+                        </div>
+                      </td>
+                      <td className={`py-3 pr-4 ${row.pending > 0 ? 'font-semibold text-red-700' : 'text-emerald-800'}`}>
+                        {row.pending}
+                      </td>
+                      <td className="py-3 pr-4 text-[#5B4632]">{row.onTime}%</td>
+                      <td className="py-3 font-medium whitespace-nowrap text-[#241B13]">
+                        {formatCurrencyGbp(row.commission)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="mt-8 font-editorial text-xl text-[#241B13]">Villa Workload</h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EAE0D0] text-[11px] uppercase tracking-wider text-[#5B4632]">
+                    <th className="py-3 pr-4">Villa</th>
+                    <th className="py-3 pr-4">Caretaker</th>
+                    <th className="py-3 pr-4">Daily Tasks</th>
+                    <th className="py-3 pr-4">On-Time</th>
+                    <th className="py-3 pr-4">Commission</th>
+                    <th className="py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE0D0]/60">
+                  {villaRows.map((row) => {
+                    const status = workloadStatus(row.pct);
+                    return (
+                      <tr key={`${row.person.id}-${row.villa.id}`} className="hover:bg-[#FAF6EE]/60">
+                        <td className="py-3 pr-4 font-medium text-[#241B13]">{row.villa.name}</td>
+                        <td className="py-3 pr-4 text-[#5B4632]">
+                          {row.person.name} ({row.person.id})
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2">
+                            <span className="min-w-28 flex-1">{progressBar(row.pct)}</span>
+                            <span className="text-xs whitespace-nowrap text-[#5B4632]">
+                              {row.done}/{row.total} ({row.pct}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 text-[#5B4632]">{row.villa.onTimeRatePct}%</td>
+                        <td className="py-3 pr-4 font-medium whitespace-nowrap text-[#241B13]">
+                          {formatCurrencyGbp(row.villa.earnedCommissionGbp)}
+                        </td>
+                        <td className="py-3">
+                          <span
+                            className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${status.classes}`}
+                          >
+                            {status.label}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="mt-8 font-editorial text-xl text-[#241B13]">
+              Pending Tasks Queue ({pendingTasks.length})
             </h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {caretakers.flatMap((person) =>
-                person.assignedVillas.flatMap((villa) =>
-                  villa.stock
-                    .filter((s) => s.category === 'Clothes & Linen' && (s.inLaundry ?? 0) > 0)
-                    .map((s) => (
-                      <div
-                        key={`super-lnd-${person.id}-${villa.id}-${s.id}`}
-                        className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4"
-                      >
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
-                          {villa.name} · {person.name} ({person.id})
-                        </p>
-                        <p className="mt-1 font-medium text-[#241B13]">
-                          {s.name} — <span className="text-[#C8792C]">{s.inLaundry} {s.unit}</span>
-                        </p>
-                        <p className="mt-1 text-xs text-[#5B4632]">
-                          Sent to Laundry: <strong>{s.laundrySentTime ?? '09:00 AM'}</strong>
-                        </p>
-                        <p className="mt-0.5 text-xs text-emerald-800">
-                          Expected Return: <strong>{s.laundryReturnEta ?? '1 day'}</strong>
-                        </p>
-                      </div>
-                    ))
-                )
+            <div className="mt-3 overflow-x-auto">
+              {pendingTasks.length === 0 ? (
+                <p className="text-xs text-emerald-800">All caretaker tasks are complete.</p>
+              ) : (
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#EAE0D0] text-[11px] uppercase tracking-wider text-[#5B4632]">
+                      <th className="py-3 pr-4">Task</th>
+                      <th className="py-3 pr-4">Villa</th>
+                      <th className="py-3 pr-4">Caretaker</th>
+                      <th className="py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAE0D0]/60">
+                    {pendingTasks.map(({ person, villa, task }) => (
+                      <tr key={`${person.id}-${villa.id}-${task.id}`} className="hover:bg-[#FAF6EE]/60">
+                        <td className="py-3 pr-4 font-medium text-[#241B13]">{task.task}</td>
+                        <td className="py-3 pr-4 text-[#5B4632]">{villa.name}</td>
+                        <td className="py-3 pr-4 text-[#5B4632]">
+                          {person.name} ({person.id})
+                        </td>
+                        <td className="py-3">
+                          <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-800">
+                            {task.time === 'Pending' ? 'Pending' : task.time}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
-          </div>
-        </section>
-        )}
 
+            <h3 className="mt-8 font-editorial text-xl text-[#241B13]">Laundry Dispatch &amp; Return Schedule</h3>
+            <div className="mt-3 overflow-x-auto">
+              {laundryRows.length === 0 ? (
+                <p className="text-xs text-[#5B4632]">No linen currently in laundry.</p>
+              ) : (
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#EAE0D0] text-[11px] uppercase tracking-wider text-[#5B4632]">
+                      <th className="py-3 pr-4">Villa · Caretaker</th>
+                      <th className="py-3 pr-4">Item</th>
+                      <th className="py-3 pr-4">Quantity</th>
+                      <th className="py-3 pr-4">Sent to Laundry</th>
+                      <th className="py-3">Expected Return</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAE0D0]/60">
+                    {laundryRows.map(({ person, villa, stock }) => (
+                      <tr key={`${person.id}-${villa.id}-${stock.id}`} className="hover:bg-[#FAF6EE]/60">
+                        <td className="py-3 pr-4 text-[#5B4632]">
+                          {villa.name} · {person.name} ({person.id})
+                        </td>
+                        <td className="py-3 pr-4 font-medium text-[#241B13]">{stock.name}</td>
+                        <td className="py-3 pr-4 text-[#C8792C]">
+                          {stock.inLaundry} {stock.unit}
+                        </td>
+                        <td className="py-3 pr-4 text-[#5B4632]">{stock.laundrySentTime ?? '09:00 AM'}</td>
+                        <td className="py-3 font-medium text-emerald-800">{stock.laundryReturnEta ?? '1 day'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+          );
+        })()}
         {tab === 'alerts' && (() => {
           const villaNames = Array.from(new Set(data.alerts.map((a) => a.property_name)));
           const categories = Array.from(new Set(data.alerts.map((a) => a.category)));
@@ -1611,45 +1922,12 @@ export function SuperAdminPage() {
                       </td>
                       <td className="py-3 pr-4 text-sm text-[#241B13]">{l.details}</td>
                       <td className="py-3 pr-4 font-medium text-[#5B4632]">{l.full_name || 'System'}</td>
-                      <td className="py-3 text-right font-mono text-[11px] text-[#5B4632]">{l.created_at}</td>
+                      <td className="py-3 text-right font-mono text-[11px] text-[#5B4632]">{formatDateTimeDdMmYyyy(l.created_at)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-
-          <div className="mt-8 border-t border-[#EAE0D0] pt-6">
-            <h3 className="font-editorial text-2xl text-[#241B13]">
-              Laundry Dispatch &amp; Return Schedule (All Villas)
-            </h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {caretakers.flatMap((person) =>
-                person.assignedVillas.flatMap((villa) =>
-                  villa.stock
-                    .filter((s) => s.category === 'Clothes & Linen' && (s.inLaundry ?? 0) > 0)
-                    .map((s) => (
-                      <div
-                        key={`super-lnd-${person.id}-${villa.id}-${s.id}`}
-                        className="rounded-xl border border-[#EAE0D0] bg-[#FAF6EE] p-4"
-                      >
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#5B4632]">
-                          {villa.name} · {person.name} ({person.id})
-                        </p>
-                        <p className="mt-1 font-medium text-[#241B13]">
-                          {s.name} — <span className="text-[#C8792C]">{s.inLaundry} {s.unit}</span>
-                        </p>
-                        <p className="mt-1 text-xs text-[#5B4632]">
-                          Sent to Laundry: <strong>{s.laundrySentTime ?? '09:00 AM'}</strong>
-                        </p>
-                        <p className="mt-0.5 text-xs text-emerald-800">
-                          Expected Return: <strong>{s.laundryReturnEta ?? '1 day'}</strong>
-                        </p>
-                      </div>
-                    ))
-                )
-              )}
-            </div>
           </div>
         </section>
         )}

@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckCircle2 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { PageHead } from '@/components/common/PageHead';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { authApi, setGuestSession } from '@/services/api/auth.api';
+import { queueToastNotification } from '@/components/common/toast';
 
 function safeRedirectPath(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return ROUTES.home;
@@ -20,6 +20,11 @@ const registerSchema = z
     firstName: z.string().trim().min(1, 'First name is required.'),
     lastName: z.string().trim().min(1, 'Last name is required.'),
     email: z.string().email('Please enter a valid email address.'),
+    mobile: z
+      .string()
+      .trim()
+      .min(7, 'Mobile number is required.')
+      .regex(/^[+0-9][0-9\s\-()]*$/, 'Enter a valid mobile number.'),
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     confirmPassword: z.string(),
   })
@@ -31,14 +36,10 @@ const registerSchema = z
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectTo = safeRedirectPath(searchParams.get('redirect'));
-  const hasRedirect = Boolean(searchParams.get('redirect'));
-  const continuePath = hasRedirect ? redirectTo : ROUTES.villas;
-  const continueLabel = hasRedirect ? 'Continue to Your Booking' : 'Browse the Villas';
   const loginPath = `${ROUTES.login}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
   const [error, setError] = useState<string | null>(null);
-  const [createdUser, setCreatedUser] = useState<{ name: string; email: string } | null>(null);
 
   const {
     register,
@@ -55,6 +56,7 @@ export function RegisterPage() {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         email: values.email.trim(),
+        mobile: values.mobile.trim(),
         password: values.password,
         confirmPassword: values.confirmPassword,
         acceptTerms: true,
@@ -63,10 +65,11 @@ export function RegisterPage() {
         throw new Error('Account creation failed. Please try again.');
       }
       setGuestSession(session);
-      setCreatedUser({
-        name: `${values.firstName.trim()} ${values.lastName.trim()}`,
-        email: values.email.trim(),
+      queueToastNotification({
+        title: 'Account Created Successfully!',
+        message: `Welcome to AUREVA! Your account is ready.`,
       });
+      navigate(safeRedirectPath(searchParams.get('redirect')), { replace: true });
     } catch (err) {
       const message =
         err instanceof Error
@@ -90,34 +93,7 @@ export function RegisterPage() {
           <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#858B78]">
             Guest Membership
           </p>
-          {createdUser ? (
-            <div className="mt-2">
-              <CheckCircle2 className="h-10 w-10 text-emerald-700" aria-hidden="true" />
-              <h1 className="mt-3 font-editorial text-3xl text-[#171916]">Account Successfully Created</h1>
-              <p className="mt-3 text-sm text-[#343832]">
-                Welcome to AUREVA,{' '}
-                <strong className="font-medium text-[#171916]">{createdUser.name}</strong>. Your guest account for{' '}
-                <strong className="font-medium text-[#171916]">{createdUser.email}</strong> is ready — you are now
-                signed in and can request a reservation.
-              </p>
-              <div className="mt-6 flex flex-col gap-3">
-                <Link
-                  to={continuePath}
-                  className="inline-flex w-full items-center justify-center gap-2 border border-[#5B4632] bg-[#5B4632] px-8 py-4 text-sm font-medium tracking-[0.08em] uppercase text-[#FAF6EE] transition-colors hover:border-[#C8792C] hover:bg-[#C8792C] hover:text-[#241B13]"
-                >
-                  {continueLabel}
-                </Link>
-                <Link
-                  to={ROUTES.home}
-                  className="inline-flex w-full items-center justify-center gap-2 border border-[#5B4632]/40 bg-transparent px-8 py-4 text-sm font-medium tracking-[0.08em] uppercase text-[#241B13] transition-colors hover:border-[#5B4632] hover:bg-[#5B4632]/8"
-                >
-                  Back to Home
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <>
-              <h1 className="mt-2 font-editorial text-3xl text-[#171916]">Create Your Account</h1>
+          <h1 className="mt-2 font-editorial text-3xl text-[#171916]">Create Your Account</h1>
           <p className="mt-2 text-sm text-[#343832]">
             Unlock direct-booking rates, saved residences, and bespoke stay preferences.
           </p>
@@ -140,6 +116,13 @@ export function RegisterPage() {
               type="email"
               error={errors.email?.message}
               {...register('email')}
+            />
+            <Input
+              label="Mobile Number"
+              type="tel"
+              placeholder="+44 7700 900123"
+              error={errors.mobile?.message}
+              {...register('mobile')}
             />
             <Input
               label="Password"
@@ -165,14 +148,12 @@ export function RegisterPage() {
             </Button>
           </form>
 
-              <p className="mt-6 text-center text-xs text-[#343832]">
-                Already registered?{' '}
-                <Link to={loginPath} className="font-medium text-[#171916] underline">
-                  Sign in here
-                </Link>
-              </p>
-            </>
-          )}
+          <p className="mt-6 text-center text-xs text-[#343832]">
+            Already registered?{' '}
+            <Link to={loginPath} className="font-medium text-[#171916] underline">
+              Sign in here
+            </Link>
+          </p>
         </div>
       </div>
     </>

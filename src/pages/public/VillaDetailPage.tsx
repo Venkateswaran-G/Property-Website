@@ -114,14 +114,14 @@ export function VillaDetailPage() {
             {/* Overview */}
             <section>
               <h2 className="font-editorial text-3xl text-[#171916]">The Residence</h2>
-              <p className="mt-4 text-base leading-relaxed text-[#343832]">{villa.tagline}</p>
-              <p className="mt-4 text-base leading-relaxed text-[#343832]">
+              <p className="mt-4 font-sans text-base leading-relaxed text-[#343832]">{villa.tagline}</p>
+              <p className="mt-4 font-sans text-base leading-relaxed text-[#343832]">
                 {villa.fullDescription}
               </p>
 
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                 {villa.highlights.map((highlight) => (
-                  <li key={highlight} className="flex items-start gap-2.5 text-sm text-[#171916]">
+                  <li key={highlight} className="flex items-start gap-2.5 font-sans text-sm text-[#171916]">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A46A]" aria-hidden="true" />
                     <span>{highlight}</span>
                   </li>
@@ -152,7 +152,7 @@ export function VillaDetailPage() {
                     ))}
                   </div>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-[#5B4632]">
+                <p className="mt-3 font-sans text-sm leading-relaxed text-[#5B4632]">
                   {villa.moodBoard.subtitle}
                 </p>
 
@@ -182,10 +182,10 @@ export function VillaDetailPage() {
                     <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#C8792C]">
                       Living &amp; Bedroom Styling
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                    <p className="mt-2 font-sans text-sm leading-relaxed text-[#5B4632]">
                       {villa.moodBoard.designNotes.livingSpace}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                    <p className="mt-2 font-sans text-sm leading-relaxed text-[#5B4632]">
                       {villa.moodBoard.designNotes.bedroom}
                     </p>
                   </div>
@@ -196,7 +196,7 @@ export function VillaDetailPage() {
                     <p className="mt-2 text-xs font-medium tracking-wide text-[#171916]">
                       {villa.moodBoard.materials.join(' · ')}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#5B4632]">
+                    <p className="mt-2 font-sans text-sm leading-relaxed text-[#5B4632]">
                       {villa.moodBoard.designNotes.guestWelcome}
                     </p>
                   </div>

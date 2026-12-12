@@ -1,17 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { CircleUserRound, Menu, X } from 'lucide-react';
 import { BRAND } from '@/constants/brand';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 import { AurevaLogo } from '@/components/common/AurevaLogo';
-import { clearGuestSession, getGuestSession } from '@/services/api/auth.api';
+import { getGuestSession } from '@/services/api/auth.api';
 
 const navLinks = [
   { label: 'Home', to: ROUTES.home },
   { label: 'Villas', to: ROUTES.villas },
   { label: 'Experiences', to: ROUTES.experiences },
 ];
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const initials = parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+  return initials || 'U';
+}
 
 export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,12 +37,6 @@ export function PublicHeader() {
     window.addEventListener('aureva-guest-session-changed', refreshSession);
     return () => window.removeEventListener('aureva-guest-session-changed', refreshSession);
   }, []);
-
-  const handleSignOut = () => {
-    clearGuestSession();
-    setGuestSession(null);
-    setMobileOpen(false);
-  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -73,26 +76,20 @@ export function PublicHeader() {
 
         <div className="hidden items-center gap-4 lg:flex">
           {guestSession ? (
-            <>
-              <span
-                className="max-w-48 truncate text-xs text-[#F4D9A0]"
-                title={guestSession.user.email}
-              >
-                {guestSession.user.email}
-              </span>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
-              >
-                Sign Out
-              </button>
-            </>
+            <Link
+              to={ROUTES.guest.profile}
+              aria-label={`View profile for ${guestSession.user.full_name}`}
+              title={`${guestSession.user.full_name} (${guestSession.user.email})`}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4D9A0] text-xs font-semibold text-[#241B13] transition-opacity hover:opacity-85"
+            >
+              {initialsOf(guestSession.user.full_name)}
+            </Link>
           ) : (
             <Link
               to={ROUTES.login}
-              className="text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.12em] uppercase text-[#FAF6EE] transition-colors hover:text-[#F4D9A0]"
             >
+              <CircleUserRound className="h-5 w-5" aria-hidden="true" />
               Sign In
             </Link>
           )}
@@ -134,21 +131,26 @@ export function PublicHeader() {
             ))}
             <div className="mt-2 flex flex-col gap-3">
               {guestSession ? (
-                <>
-                  <p className="truncate text-center text-xs text-[#5B4632]">{guestSession.user.email}</p>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
-                  >
-                    Sign Out
-                  </button>
-                </>
+                <Link
+                  to={ROUTES.guest.profile}
+                  className="flex items-center gap-3 rounded-xl border border-[#EAE0D0] bg-white px-4 py-3"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F4D9A0] text-sm font-semibold text-[#241B13]">
+                    {initialsOf(guestSession.user.full_name)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-[#171916]">
+                      {guestSession.user.full_name}
+                    </span>
+                    <span className="block truncate text-xs text-[#5B4632]">{guestSession.user.email}</span>
+                  </span>
+                </Link>
               ) : (
                 <Link
                   to={ROUTES.login}
-                  className="border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
+                  className="inline-flex items-center justify-center gap-2 border border-[#171916]/30 px-5 py-3 text-center text-xs font-medium tracking-[0.12em] uppercase text-[#171916]"
                 >
+                  <CircleUserRound className="h-5 w-5" aria-hidden="true" />
                   Sign In
                 </Link>
               )}

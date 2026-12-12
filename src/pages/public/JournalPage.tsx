@@ -1,6 +1,6 @@
 import { ROUTES } from '@/constants/routes';
 import { JOURNAL_ARTICLES } from '@/data/editorial';
-import { formatShortDate } from '@/utils/format';
+import { formatDateDdMmYyyy } from '@/utils/date';
 import { PageHead } from '@/components/common/PageHead';
 import { LuxuryImage } from '@/components/common/LuxuryImage';
 
@@ -25,7 +25,7 @@ export function JournalPage() {
               aspectClassName="aspect-[16/9]"
             />
             <p className="mt-6 text-xs font-medium tracking-[0.14em] uppercase text-[#858B78]">
-              {article.category} · {formatShortDate(article.publishedAt)} · {article.readTime}
+              {article.category} · {formatDateDdMmYyyy(article.publishedAt)} · {article.readTime}
             </p>
             <h2 className="mt-2 font-editorial text-3xl text-[#171916] sm:text-4xl">
               {article.title}

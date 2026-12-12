@@ -40,6 +40,18 @@ export function initDatabase() {
   const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schema);
 
+  const userColumns = db.prepare('PRAGMA table_info(Users)').all().map((c) => c.name);
+  if (!userColumns.includes('mobile')) {
+    db.exec('ALTER TABLE Users ADD COLUMN mobile TEXT');
+  }
+  const reservationColumns = db.prepare('PRAGMA table_info(Reservations)').all().map((c) => c.name);
+  if (!reservationColumns.includes('check_in_time')) {
+    db.exec('ALTER TABLE Reservations ADD COLUMN check_in_time TEXT');
+  }
+  if (!reservationColumns.includes('check_out_time')) {
+    db.exec('ALTER TABLE Reservations ADD COLUMN check_out_time TEXT');
+  }
+
   const existingRoles = db.prepare('SELECT COUNT(*) as c FROM Roles').get();
   if (existingRoles.c > 0) return;
 

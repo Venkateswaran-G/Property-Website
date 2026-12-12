@@ -1,19 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar } from 'lucide-react';
+import { DayPicker } from 'react-day-picker';
+import 'react-day-picker/style.css';
 import { cn } from '@/utils/cn';
 
 export interface DateInputProps {
   id: string;
   value: string; // ISO YYYY-MM-DD or ''
   onChange: (isoDate: string) => void;
-  min?: string; // ISO YYYY-MM-DD
+  min?: string; // ISO YYYY-MM-DD — dates before this are disabled
+  /** Already-booked stays as inclusive ISO ranges ({ from, to }) whose days cannot be selected. */
+  disabledRanges?: Array<{ from: string; to: string }>;
   className?: string;
 }
+
+const POPUP_WIDTH = 320;
+const POPUP_HEIGHT = 360;
 
 function isoToDisplay(iso: string): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
+}
+
+function parseIso(iso: string): Date | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const [y, m, d] = iso.split('-').map(Number);
+  if (y === undefined || m === undefined || d === undefined) return undefined;
+  return new Date(y, m - 1, d);
+}
+
+function toIso(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function digitsToDisplay(raw: string): string {
@@ -38,70 +60,161 @@ function displayToIso(display: string): string | null {
   return `${yStr}-${mStr}-${dStr}`;
 }
 
-export function DateInput({ id, value, onChange, min, className }: DateInputProps) {
+export function DateInput({ id, value, onChange, min, disabledRanges, className }: DateInputProps) {
   const [text, setText] = useState(() => isoToDisplay(value));
-  const nativePickerRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [popupPos, setPopupPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setText(isoToDisplay(value));
   }, [value]);
 
+  const openCalendar = () => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (rect) {
+      let top = rect.bottom + 8;
+      if (top + POPUP_HEIGHT > window.innerHeight - 8) {
+        top = Math.max(8, rect.top - POPUP_HEIGHT - 8);
+      }
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - POPUP_WIDTH - 8));
+      setPopupPos({ top, left });
+    }
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(target) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const closeOnScrollOrResize = () => setOpen(false);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    window.addEventListener('scroll', closeOnScrollOrResize, true);
+    window.addEventListener('resize', closeOnScrollOrResize);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('scroll', closeOnScrollOrResize, true);
+      window.removeEventListener('resize', closeOnScrollOrResize);
+    };
+  }, [open]);
+
+  const disabledMatchers = useMemo(() => {
+    const matchers: Array<Date | { from: Date; to: Date } | { before: Date }> = [];
+    const minDate = min ? parseIso(min) : undefined;
+    if (minDate) matchers.push({ before: minDate });
+    for (const range of disabledRanges ?? []) {
+      const from = parseIso(range.from);
+      const to = parseIso(range.to);
+      if (from && to) matchers.push({ from, to });
+    }
+    return matchers;
+  }, [min, disabledRanges]);
+
+  const isDisabledIso = (iso: string): boolean => {
+    if (min && iso < min) return true;
+    return (disabledRanges ?? []).some((r) => iso >= r.from && iso <= r.to);
+  };
+
+  const selectedDate = parseIso(value);
+  const initialMonth = selectedDate ?? parseIso(min ?? '') ?? new Date();
+
   const handleTextChange = (raw: string) => {
     const formatted = digitsToDisplay(raw);
     setText(formatted);
     if (formatted === '') {
+      setLocalError(null);
       onChange('');
       return;
     }
     const iso = displayToIso(formatted);
     if (iso) {
+      if (isDisabledIso(iso)) {
+        setLocalError('This date is already booked — please choose another date.');
+        return;
+      }
+      setLocalError(null);
       onChange(iso);
     }
   };
 
-  const openPicker = () => {
-    const el = nativePickerRef.current;
-    if (!el) return;
-    if ('showPicker' in el && typeof el.showPicker === 'function') {
-      el.showPicker();
-    } else {
-      el.click();
+  const handleSelect = (day: Date | undefined) => {
+    if (!day) return;
+    const iso = toIso(day);
+    if (isDisabledIso(iso)) {
+      setLocalError('This date is already booked — please choose another date.');
+      return;
     }
+    setLocalError(null);
+    onChange(iso);
+    setOpen(false);
   };
 
   return (
-    <div className="relative flex items-center">
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        maxLength={10}
-        value={text}
-        onChange={(e) => handleTextChange(e.target.value)}
-        placeholder="DD/MM/YYYY"
-        className={cn(
-          'w-full border border-[#EAE0D0] bg-[#FAF6EE]/50 py-2.5 pr-9 pl-3 text-sm text-[#241B13] placeholder:text-[#5B4632]/55 focus:border-[#5B4632]',
-          className
+    <div className="relative" ref={wrapperRef}>
+      <div className="relative flex items-center">
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          maxLength={10}
+          value={text}
+          onChange={(e) => handleTextChange(e.target.value)}
+          placeholder="DD/MM/YYYY"
+          aria-label={id === 'booking-checkin' ? 'Check-in date' : 'Check-out date'}
+          className={cn(
+            'w-full border border-[#EAE0D0] bg-[#FAF6EE]/50 py-2.5 pr-9 pl-3 text-sm text-[#241B13] placeholder:text-[#5B4632]/55 focus:border-[#5B4632]',
+            localError && 'border-red-400',
+            className
+          )}
+        />
+        <button
+          type="button"
+          onClick={() => (open ? setOpen(false) : openCalendar())}
+          aria-expanded={open}
+          aria-label="Open calendar picker"
+          className="absolute right-2.5 cursor-pointer text-[#5B4632] hover:text-[#C8792C]"
+        >
+          <Calendar className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      {localError && (
+        <p role="alert" className="mt-1 text-[11px] font-medium text-red-700">
+          {localError}
+        </p>
+      )}
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="fixed z-[100] w-[320px] rounded-xl border border-[#EAE0D0] bg-white p-2 shadow-xl"
+            style={{ top: popupPos.top, left: popupPos.left, '--rdp-accent-color': '#5B4632' } as React.CSSProperties}
+          >
+            <DayPicker
+              mode="single"
+              selected={selectedDate}
+              onSelect={handleSelect}
+              disabled={disabledMatchers}
+              defaultMonth={initialMonth}
+            />
+          </div>,
+          document.body
         )}
-      />
-      <button
-        type="button"
-        onClick={openPicker}
-        aria-label="Open calendar picker"
-        className="absolute right-2.5 text-[#5B4632] hover:text-[#C8792C] cursor-pointer"
-      >
-        <Calendar className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <input
-        ref={nativePickerRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value}
-        min={min}
-        onChange={(e) => onChange(e.target.value)}
-        className="pointer-events-none absolute inset-0 h-0 w-0 opacity-0"
-      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ export interface GuestSessionUser {
   email: string;
   full_name: string;
   department?: string;
+  mobile?: string | null;
 }
 
 export interface GuestSession {
@@ -58,6 +59,96 @@ export function clearGuestSession() {
 
 export function isGuestSignedIn(): boolean {
   return Boolean(getGuestSession()?.token);
+}
+
+export interface GuestProfileResponse {
+  user: {
+    id: string;
+    email: string;
+    full_name: string;
+    department: string | null;
+    mobile: string | null;
+    is_active: number;
+    created_at: string;
+    roles: Array<{ id: string; name: string; scope: string }>;
+  };
+  guest: {
+    id: string;
+    full_name: string;
+    email: string;
+    phone: string | null;
+    preferences: string | null;
+    created_at: string;
+  } | null;
+  stats: {
+    totalBookings: number;
+    activeBookings: number;
+    upcomingBookings: number;
+    totalSpentGbp: number;
+  };
+}
+
+export interface GuestBooking {
+  id: string;
+  property_id: string;
+  guest_id: string;
+  check_in: string;
+  check_out: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
+  guests_count: number;
+  total_gbp: number;
+  paid_gbp?: number;
+  source: string;
+  status: string;
+  created_at?: string;
+  property_name: string;
+  property_slug?: string;
+  guest_name: string;
+  guest_email: string;
+}
+
+function guestHeaders(token: string) {
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export interface BookedRange {
+  check_in: string;
+  check_out: string;
+}
+
+export async function getPublicAvailability(
+  propertyId: string
+): Promise<{ property_id: string; booked: BookedRange[] }> {
+  const response = await apiClient.get<{ property_id: string; booked: BookedRange[] }>('/public/availability', {
+    params: { property_id: propertyId },
+  });
+  return response.data;
+}
+
+export async function getGuestProfile(token: string): Promise<GuestProfileResponse> {
+  const response = await apiClient.get<GuestProfileResponse>('/guest/profile', guestHeaders(token));
+  return response.data;
+}
+
+export async function getGuestBookings(token: string): Promise<{ bookings: GuestBooking[] }> {
+  const response = await apiClient.get<{ bookings: GuestBooking[] }>('/guest/bookings', guestHeaders(token));
+  return response.data;
+}
+
+export async function createGuestBooking(
+  token: string,
+  payload: {
+    property_id: string;
+    check_in: string;
+    check_out: string;
+    check_in_time?: string;
+    check_out_time?: string;
+    guests_count: number;
+  }
+): Promise<{ ok: true; id: string }> {
+  const response = await apiClient.post<{ ok: true; id: string }>('/guest/bookings', payload, guestHeaders(token));
+  return response.data;
 }
 
 export const authApi = {

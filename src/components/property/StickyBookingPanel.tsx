@@ -1,18 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { differenceInCalendarDays } from 'date-fns';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Check, Copy, ShieldCheck } from 'lucide-react';
 import type { Villa } from '@/types/property';
 import { ROUTES } from '@/constants/routes';
 import { formatCurrencyGbp } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
-import { isGuestSignedIn } from '@/services/api/auth.api';
+import {
+  createGuestBooking,
+  getGuestSession,
+  getPublicAvailability,
+  isGuestSignedIn,
+  type BookedRange,
+} from '@/services/api/auth.api';
 
 interface PendingBooking {
   villaId: string;
   checkIn: string;
   checkOut: string;
+  checkInTime?: string;
+  checkOutTime?: string;
   adults: number;
   children: number;
   specialRequests: string;
@@ -39,6 +47,22 @@ function savePendingBooking(pending: PendingBooking) {
   }
 }
 
+function todayIsoLocal(): string {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${mm}-${dd}`;
+}
+
+function minusOneDayIso(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+  date.setDate(date.getDate() - 1);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
 function clearPendingBooking() {
   try {
     sessionStorage.removeItem(PENDING_BOOKING_KEY);
@@ -62,13 +86,45 @@ export function StickyBookingPanel({
   const location = useLocation();
   const [pendingBooking] = useState(() => readPendingBooking(villa.id));
   const signedIn = isGuestSignedIn();
+  const todayIso = todayIsoLocal();
   const [checkIn, setCheckIn] = useState(initialCheckIn || pendingBooking?.checkIn || '');
   const [checkOut, setCheckOut] = useState(initialCheckOut || pendingBooking?.checkOut || '');
+  const [checkInTime, setCheckInTime] = useState(pendingBooking?.checkInTime || '15:00');
+  const [checkOutTime, setCheckOutTime] = useState(pendingBooking?.checkOutTime || '11:00');
   const [adults, setAdults] = useState(pendingBooking?.adults ?? 0);
   const [children, setChildren] = useState(pendingBooking?.children ?? 0);
   const [specialRequests, setSpecialRequests] = useState(pendingBooking?.specialRequests ?? '');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [bookedStays, setBookedStays] = useState<BookedRange[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublicAvailability(villa.id)
+      .then((res) => {
+        if (!cancelled) setBookedStays(res.booked);
+      })
+      .catch(() => {
+        // Availability is best-effort here; the server still prevents double booking on submit.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [villa.id]);
+
+  // Days that cannot be selected: every night of an existing stay (check-out day is free for the next guest).
+  const disabledRanges = useMemo(
+    () => bookedStays.map((b) => ({ from: b.check_in, to: minusOneDayIso(b.check_out) })),
+    [bookedStays]
+  );
+
+  const hasDateOverlap = Boolean(
+    checkIn &&
+      checkOut &&
+      bookedStays.some((b) => checkIn < b.check_out && checkOut > b.check_in)
+  );
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return villa.minimumNights;
@@ -80,10 +136,30 @@ export function StickyBookingPanel({
   const conciergeFee = Math.round(accommodationTotal * 0.05);
   const grandTotal = accommodationTotal + villa.cleaningFeeGbp + conciergeFee;
 
-  const handleRequestBooking = () => {
+  const handleCopyRef = async () => {
+    if (!submittedRef) return;
+    try {
+      await navigator.clipboard.writeText(submittedRef);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      setCopiedRef(false);
+    }
+  };
+
+  const handleRequestBooking = async () => {
     setValidationError(null);
     if (!isGuestSignedIn()) {
-      savePendingBooking({ villaId: villa.id, checkIn, checkOut, adults, children, specialRequests });
+      savePendingBooking({
+        villaId: villa.id,
+        checkIn,
+        checkOut,
+        checkInTime,
+        checkOutTime,
+        adults,
+        children,
+        specialRequests,
+      });
       const redirect = encodeURIComponent(location.pathname);
       navigate(`${ROUTES.login}?redirect=${redirect}&reason=booking`, {
         state: { from: location.pathname },
@@ -102,15 +178,41 @@ export function StickyBookingPanel({
       setValidationError(`Minimum stay for ${villa.name} is ${villa.minimumNights} nights.`);
       return;
     }
-    clearPendingBooking();
-    setSubmittedRef(`AUR-${villa.id.slice(-2).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`);
+    if (hasDateOverlap) {
+      setValidationError('Selected dates overlap an existing booking — please choose different dates.');
+      return;
+    }
+    const session = getGuestSession();
+    if (!session) return;
+    setSubmitting(true);
+    try {
+      const created = await createGuestBooking(session.token, {
+        property_id: villa.id,
+        check_in: checkIn,
+        check_out: checkOut,
+        check_in_time: checkInTime,
+        check_out_time: checkOutTime,
+        guests_count: adults + children,
+      });
+      clearPendingBooking();
+      setSubmittedRef(created.id);
+    } catch (err) {
+      setValidationError(
+        err instanceof Error
+          ? err.message
+          : ((err as { message?: string } | null)?.message ??
+              'Booking could not be completed. The villa may already be reserved for these dates — please try different dates.')
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <aside className="border border-[#E7E3DA] bg-[#FFFFFF] p-6 lg:sticky lg:top-28">
-      <div className="flex items-baseline justify-between border-b border-[#E7E3DA] pb-4">
+    <aside className="border border-[#E7E3DA] bg-[#FFFFFF] p-5 [scrollbar-width:thin] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+      <div className="flex items-baseline justify-between border-b border-[#E7E3DA] pb-3">
         <div>
-          <span className="font-editorial text-3xl text-[#171916]">
+          <span className="font-sans text-2xl font-semibold text-[#171916]">
             {formatCurrencyGbp(villa.nightlyRateGbp)}
           </span>
           <span className="ml-1 text-xs text-[#858B78]">/ night</span>
@@ -121,27 +223,83 @@ export function StickyBookingPanel({
       </div>
 
       {submittedRef ? (
-        <div className="mt-6 border border-[#858B78]/40 bg-[#F7F5EF] p-5">
-          <div className="flex items-center gap-2 text-[#171916]">
-            <CheckCircle2 className="h-5 w-5 text-[#C6A46A]" aria-hidden="true" />
-            <h3 className="font-editorial text-xl">Reservation Inquiry Logged</h3>
+        <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50/60 p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <Check className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-sans text-base font-semibold text-[#171916]">Reservation Confirmed</h3>
+              <p className="truncate text-xs text-emerald-800">Your stay at {villa.name} is booked.</p>
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-800">
+              Confirmed
+            </span>
           </div>
-          <p className="mt-2 text-sm text-[#343832]">
-            Reference <strong className="font-medium text-[#171916]">{submittedRef}</strong> has
-            been prepared for our Mayfair concierge desk. No payment has been charged in this
-            preview.
+
+          <dl className="mt-4 space-y-2 rounded-lg bg-white/80 p-3.5 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-[11px] uppercase tracking-wider text-[#5B4632]">Booking Reference</dt>
+              <dd className="flex items-center gap-1.5">
+                <span className="font-mono text-xs font-semibold text-[#171916]">{submittedRef}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyRef}
+                  aria-label="Copy booking reference"
+                  title="Copy booking reference"
+                  className="rounded p-1 text-[#5B4632] hover:bg-[#FAF6EE] hover:text-[#241B13]"
+                >
+                  {copiedRef ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+                {copiedRef && <span className="text-[10px] font-medium text-emerald-700">Copied</span>}
+              </dd>
+            </div>
+            {[
+              { label: 'Check-in', value: checkIn.split('-').reverse().join('/') },
+              { label: 'Check-out', value: checkOut.split('-').reverse().join('/') },
+              { label: 'Nights', value: `${nights} night(s)` },
+              { label: 'Check-in Time', value: checkInTime },
+              { label: 'Check-out Time', value: checkOutTime },
+              {
+                label: 'Guests',
+                value: `${adults} Adult(s)${children > 0 ? ` · ${children} Child(ren)` : ''}`,
+              },
+            ].map((row) => (
+              <div key={row.label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-[11px] uppercase tracking-wider text-[#5B4632]">{row.label}</dt>
+                <dd className="text-right font-medium text-[#171916]">{row.value}</dd>
+              </div>
+            ))}
+            <div className="flex items-baseline justify-between gap-3 border-t border-[#E7E3DA] pt-2">
+              <dt className="text-[11px] uppercase tracking-wider text-[#5B4632]">Estimated Total</dt>
+              <dd className="font-sans text-base font-semibold text-[#171916]">
+                {formatCurrencyGbp(grandTotal)}
+              </dd>
+            </div>
+          </dl>
+
+          <p className="mt-3 text-xs leading-relaxed text-[#343832]">
+            No payment has been charged yet — our concierge desk will contact you to arrange payment.
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-4 w-full"
-            onClick={() => setSubmittedRef(null)}
-          >
-            Adjust Dates
-          </Button>
+
+          <div className="mt-4 space-y-2">
+            <Link
+              to={`${ROUTES.guest.profile}#bookings`}
+              className="flex w-full items-center justify-center rounded-lg bg-[#241B13] px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[#F4D9A0] transition-colors hover:bg-[#5B4632]"
+            >
+              View My Bookings
+            </Link>
+            <Button variant="outline" size="sm" className="w-full" onClick={() => setSubmittedRef(null)}>
+              Adjust Dates
+            </Button>
+          </div>
         </div>
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="mt-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
@@ -153,7 +311,9 @@ export function StickyBookingPanel({
               <DateInput
                 id="booking-checkin"
                 value={checkIn}
+                min={todayIso}
                 onChange={setCheckIn}
+                disabledRanges={disabledRanges}
                 className="bg-[#FAF6EE]/40 py-2"
               />
             </div>
@@ -167,9 +327,49 @@ export function StickyBookingPanel({
               <DateInput
                 id="booking-checkout"
                 value={checkOut}
-                min={checkIn || undefined}
+                min={checkIn && checkIn > todayIso ? checkIn : todayIso}
+                disabledRanges={disabledRanges}
                 onChange={setCheckOut}
                 className="bg-[#FAF6EE]/40 py-2"
+              />
+            </div>
+          </div>
+
+          {hasDateOverlap && (
+            <p role="alert" className="text-xs font-medium text-red-700">
+              These dates overlap an existing booking — please choose different dates.
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="booking-checkin-time"
+                className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#343832]"
+              >
+                Check-in Time
+              </label>
+              <input
+                id="booking-checkin-time"
+                type="time"
+                value={checkInTime}
+                onChange={(e) => setCheckInTime(e.target.value)}
+                className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/40 px-3 py-2 text-sm text-[#241B13]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="booking-checkout-time"
+                className="mb-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[#343832]"
+              >
+                Check-out Time
+              </label>
+              <input
+                id="booking-checkout-time"
+                type="time"
+                value={checkOutTime}
+                onChange={(e) => setCheckOutTime(e.target.value)}
+                className="w-full border border-[#EAE0D0] bg-[#FAF6EE]/40 px-3 py-2 text-sm text-[#241B13]"
               />
             </div>
           </div>
@@ -254,7 +454,7 @@ export function StickyBookingPanel({
           )}
 
           {nights > 0 && (
-            <div className="space-y-2 border-t border-[#E7E3DA] pt-4 text-sm text-[#343832]">
+            <div className="space-y-1.5 border-t border-[#E7E3DA] pt-3 text-sm text-[#343832]">
               <div className="flex justify-between">
                 <span>
                   {formatCurrencyGbp(villa.nightlyRateGbp)} × {nights} nights
@@ -269,15 +469,21 @@ export function StickyBookingPanel({
                 <span>Private concierge service (5%)</span>
                 <span>{formatCurrencyGbp(conciergeFee)}</span>
               </div>
-              <div className="flex justify-between border-t border-[#E7E3DA] pt-3 font-medium text-[#171916]">
+              <div className="flex justify-between border-t border-[#E7E3DA] pt-2 font-medium text-[#171916]">
                 <span>Estimated Total</span>
-                <span className="font-editorial text-xl">{formatCurrencyGbp(grandTotal)}</span>
+                <span className="font-sans text-xl font-semibold">{formatCurrencyGbp(grandTotal)}</span>
               </div>
             </div>
           )}
 
-          <Button variant="primary" size="lg" className="w-full" onClick={handleRequestBooking}>
-            Request Direct Reservation
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            onClick={handleRequestBooking}
+            isLoading={submitting}
+          >
+            Book Now
           </Button>
 
           {!signedIn && (

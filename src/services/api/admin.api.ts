@@ -44,6 +44,76 @@ export const adminApi = {
   me: () => request<{ user: AdminUser }>('/auth/me'),
 
   // Operations Admin
+  getOpsReservations: (propertyId?: string) =>
+    request<{ reservations: SuperReservation[] }>(
+      `/ops/reservations${propertyId ? `?property_id=${encodeURIComponent(propertyId)}` : ''}`
+    ),
+  updateOpsReservationStatus: (id: string, status: string) =>
+    request<{ ok: true }>(`/ops/reservations/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  getOpsGuests: () => request<{ guests: OpsGuest[] }>('/ops/guests'),
+  getOpsFinance: () => request<OpsFinanceData>('/ops/finance'),
+  recordOpsPayment: (id: string, paidGbp: number) =>
+    request<{ ok: true }>(`/ops/reservations/${id}/payment`, {
+      method: 'PATCH',
+      body: JSON.stringify({ paid_gbp: paidGbp }),
+    }),
+  getSuperAnalytics: () => request<SuperAnalyticsData>('/super/analytics'),
+  getSuperPermissions: () => request<SuperPermissionsData>('/super/permissions'),
+  getSuperCms: () => request<{ pages: SuperCmsPage[] }>('/super/cms'),
+  saveSuperCms: (payload: { slug: string; title: string; content_json: unknown; status: string }) =>
+    request<{ ok: true }>('/super/cms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateMyProfile: (payload: {
+    full_name?: string;
+    mobile?: string;
+    department?: string;
+    current_password?: string;
+    new_password?: string;
+  }) =>
+    request<{ ok: true; user: AdminUser & { mobile?: string | null } }>('/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getOpsStaff: () => request<{ staff: SuperUser[] }>('/ops/staff'),
+  createOpsRoom: (payload: {
+    property_id: string;
+    name: string;
+    room_type: string;
+    max_occupancy?: number;
+    cleaning_status?: string;
+  }) =>
+    request<{ ok: true; id: string }>('/ops/rooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateOpsRoom: (
+    id: string,
+    payload: { cleaning_status?: string; inventory_status?: string; maintenance_status?: string }
+  ) =>
+    request<{ ok: true }>(`/ops/rooms/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  createOpsMaintenance: (payload: {
+    property_id: string;
+    room_id?: string | null;
+    category?: string;
+    title: string;
+    description?: string;
+    priority?: string;
+    assigned_to?: string | null;
+    estimated_cost_gbp?: number;
+    due_date?: string | null;
+  }) =>
+    request<{ ok: true; id: string }>('/ops/maintenance', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getOpsDashboard: () =>
     request<{
       kpis: Record<string, number>;
@@ -139,10 +209,12 @@ export const adminApi = {
         property_id: string;
         name: string;
         room_type: string;
+        max_occupancy: number;
         cleaning_status: string;
         inventory_status: string;
         maintenance_status: string;
         next_guest_arrival: string | null;
+        last_inspection: string | null;
       }>;
     }>('/ops/properties'),
   getOpsHousekeeping: () =>
@@ -155,6 +227,7 @@ export const adminApi = {
         status: string;
         assignee_name: string | null;
         checklist_completed: number;
+        due_date: string | null;
       }>;
     }>('/ops/housekeeping'),
   updateHousekeeping: (id: string, payload: { status?: string; checklist_completed?: boolean }) =>
@@ -170,12 +243,76 @@ export const adminApi = {
         item_name: string;
         quantity: number;
         stage: string;
+        created_at?: string;
+        updated_at?: string;
       }>;
     }>('/ops/laundry'),
   updateLaundry: (id: string, stage: string) =>
     request<{ ok: true }>(`/ops/laundry/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ stage }),
+    }),
+  createOpsLaundry: (payload: { property_id: string; item_id: string; quantity: number; stage?: string }) =>
+    request<{ ok: true; id: string }>('/ops/laundry', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getOpsLaundrySummary: () =>
+    request<{ cleanUsable: number; dirty: number; processing: number; ready: number; damaged: number; missing: number }>(
+      '/ops/laundry/summary'
+    ),
+  moveStock: (payload: {
+    itemId: string;
+    locationId: string;
+    movementType: 'damage' | 'consume' | 'restock';
+    quantity: number;
+    notes?: string;
+  }) =>
+    request<{ ok: true; txId: string }>('/ops/inventory/movement', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  setInventoryRequirement: (payload: { roomId: string; itemId: string; requiredQuantity: number }) =>
+    request<{ ok: true }>('/ops/inventory/requirements', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  createOpsAsset: (payload: {
+    property_id: string;
+    room_id?: string | null;
+    name: string;
+    brand?: string;
+    model?: string;
+    serial_number?: string;
+    status?: string;
+  }) =>
+    request<{ ok: true; id: string }>('/ops/assets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getOpsSuppliers: () => request<{ suppliers: OpsSupplier[] }>('/ops/suppliers'),
+  createOpsSupplier: (payload: { name: string; contact_email?: string; category?: string; lead_time_days?: number }) =>
+    request<{ ok: true; id: string }>('/ops/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getOpsPurchaseOrders: () =>
+    request<{ purchaseOrders: OpsPurchaseOrder[] }>('/ops/purchase-orders'),
+  createOpsPurchaseOrder: (payload: {
+    supplier_id: string;
+    item_id: string;
+    quantity: number;
+    total_cost_gbp?: number;
+    expected_date?: string | null;
+  }) =>
+    request<{ ok: true; id: string }>('/ops/purchase-orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateOpsPurchaseOrder: (id: string, status: string) =>
+    request<{ ok: true }>(`/ops/purchase-orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
     }),
   getOpsMaintenance: () =>
     request<{
@@ -187,6 +324,10 @@ export const adminApi = {
         title: string;
         priority: string;
         status: string;
+        assignee_name: string | null;
+        description?: string | null;
+        estimated_cost_gbp?: number;
+        due_date?: string | null;
       }>;
     }>('/ops/maintenance'),
   updateMaintenance: (id: string, status: string) =>
@@ -212,18 +353,21 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
-  getMessages: () =>
+  getOpsConversations: () => request<{ conversations: OpsConversation[] }>('/ops/conversations'),
+  getMessages: (conversationId: string) =>
     request<{
       messages: Array<{
         id: string;
+        conversation_id: string;
+        sender_id: string;
         sender_name: string;
         department: string;
         body: string;
         created_at: string;
       }>;
-    }>('/ops/conversations/CONV-VILLA01/messages'),
-  sendMessage: (body: string) =>
-    request<{ ok: true; id: string }>('/ops/conversations/CONV-VILLA01/messages', {
+    }>(`/ops/conversations/${conversationId}/messages`),
+  sendMessage: (conversationId: string, body: string) =>
+    request<{ ok: true; id: string }>(`/ops/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ body }),
     }),
@@ -231,7 +375,13 @@ export const adminApi = {
   // Super Admin
   getSuperDashboard: () =>
     request<{
-      kpis: { totalProperties: number; unresolvedAlerts: number; staffCount: number };
+      kpis: {
+        totalProperties: number;
+        unresolvedAlerts: number;
+        staffCount: number;
+        totalBookings: number;
+        upcomingBookings: number;
+      };
       properties: Array<{
         id: string;
         name: string;
@@ -284,6 +434,7 @@ export const adminApi = {
     email: string;
     password: string;
     department?: string;
+    mobile?: string;
     role_id?: string;
   }) =>
     request<{ ok: true; id: string }>('/super/users', {
@@ -296,6 +447,7 @@ export const adminApi = {
       full_name?: string;
       email?: string;
       department?: string;
+      mobile?: string;
       is_active?: boolean;
       password?: string;
       role_id?: string | null;
@@ -315,6 +467,8 @@ export const adminApi = {
     guest_email: string;
     check_in: string;
     check_out: string;
+    check_in_time?: string;
+    check_out_time?: string;
     guests_count: number;
     total_gbp: number;
     source: string;
@@ -331,6 +485,8 @@ export const adminApi = {
       guest_email?: string;
       check_in?: string;
       check_out?: string;
+      check_in_time?: string;
+      check_out_time?: string;
       guests_count?: number;
       total_gbp?: number;
       source?: string;
@@ -343,13 +499,104 @@ export const adminApi = {
     }),
   deleteSuperReservation: (id: string) =>
     request<{ ok: true }>(`/super/reservations/${id}`, { method: 'DELETE' }),
+  getSuperProperty: (id: string) =>
+    request<SuperPropertyDetail>(`/super/properties/${encodeURIComponent(id)}`),
 };
+
+export interface OpsFinanceData {
+  totals: {
+    grossBookedGbp: number;
+    collectedGbp: number;
+    outstandingGbp: number;
+    cancelledBookings: number;
+  };
+  byProperty: Array<{
+    property_id: string;
+    property_name: string;
+    bookings: number;
+    revenueGbp: number;
+    collectedGbp: number;
+  }>;
+  bySource: Array<{ source: string; bookings: number; revenueGbp: number }>;
+  bookings: SuperReservation[];
+}
+
+export interface SuperAnalyticsData {
+  totals: {
+    totalRevenueGbp: number;
+    totalBookings: number;
+    activeBookings: number;
+    cancelledBookings: number;
+    averageBookingValueGbp: number;
+    cancellationRatePct: number;
+  };
+  revenueByMonth: Array<{ month: string; revenueGbp: number }>;
+  bySource: Array<{ source: string; bookings: number; revenueGbp: number }>;
+  byProperty: Array<{
+    property_id: string;
+    property_name: string;
+    bookings: number;
+    revenueGbp: number;
+    upcoming: number;
+  }>;
+  byStatus: Array<{ status: string; count: number }>;
+}
+
+export interface SuperPermissionsData {
+  roles: SuperRole[];
+  permissions: Array<{ id: string; module: string; action: string }>;
+  rolePermissions: Array<{ role_id: string; permission_id: string }>;
+}
+
+export interface SuperCmsPage {
+  id: string;
+  slug: string;
+  title: string;
+  content_json: string;
+  status: string;
+  updated_at?: string;
+}
+
+export interface OpsConversation {
+  id: string;
+  title: string;
+  type: string;
+  property_id: string | null;
+  property_name: string | null;
+  message_count: number;
+  last_message_at: string | null;
+  created_at?: string;
+}
+
+export type OpsReportKind = 'bookings' | 'maintenance' | 'housekeeping' | 'laundry' | 'inventory';
+
+/** Download a CSV report (authenticated fetch → blob → anchor download). */
+export async function downloadOpsReport(kind: OpsReportKind): Promise<void> {
+  const token = getAdminToken();
+  const res = await fetch(`${API_BASE}/ops/reports/export?kind=${kind}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || `Report failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `aureva-${kind}-report.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
 
 export interface SuperUser {
   id: string;
   email: string;
   full_name: string;
   department: string | null;
+  mobile: string | null;
   is_active: number;
   created_at: string;
   role_ids: string[];
@@ -364,12 +611,122 @@ export interface SuperRole {
   description: string | null;
 }
 
+export interface OpsSupplier {
+  id: string;
+  name: string;
+  contact_email: string | null;
+  category: string;
+  lead_time_days: number;
+}
+
+export interface OpsPurchaseOrder {
+  id: string;
+  supplier_id: string;
+  supplier_name: string;
+  item_id: string;
+  item_name: string;
+  item_unit?: string;
+  quantity: number;
+  total_cost_gbp: number;
+  status: string;
+  expected_date: string | null;
+  created_at?: string;
+}
+
+export interface OpsGuest {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  preferences: string | null;
+  created_at: string;
+  booking_count: number;
+  total_spent_gbp: number;
+  last_check_in: string | null;
+}
+
+export interface SuperRoom {
+  id: string;
+  property_id: string;
+  name: string;
+  room_type: string;
+  max_occupancy: number;
+  cleaning_status: string;
+  inventory_status: string;
+  maintenance_status: string;
+  last_inspection: string | null;
+  next_guest_arrival: string | null;
+}
+
+export interface SuperPropertyAlert {
+  id: string;
+  property_id: string;
+  room_id: string | null;
+  room_name: string | null;
+  category: string;
+  description: string;
+  shortage_or_fault: string | null;
+  priority: string;
+  assigned_name: string | null;
+  status: string;
+  created_at?: string;
+  due_date?: string | null;
+}
+
+export interface SuperHousekeepingTask {
+  id: string;
+  property_id: string;
+  room_id: string;
+  room_name: string | null;
+  task_type: string;
+  status: string;
+  assigned_name: string | null;
+  checklist_completed: number;
+  due_date: string | null;
+  created_at?: string;
+}
+
+export interface SuperPropertyDetail {
+  property: {
+    id: string;
+    slug: string;
+    name: string;
+    address: string;
+    region: string;
+    property_type: string;
+    manager_id: string | null;
+    manager_name: string | null;
+    manager_email: string | null;
+    bedrooms: number;
+    max_guests: number;
+    nightly_rate_gbp: number;
+    status: string;
+    thumbnail: string | null;
+    description: string | null;
+    is_published: number;
+    updated_at?: string;
+  };
+  rooms: SuperRoom[];
+  bookings: SuperReservation[];
+  alerts: SuperPropertyAlert[];
+  housekeepingTasks: SuperHousekeepingTask[];
+  stats: {
+    totalBookings: number;
+    upcomingBookings: number;
+    totalRevenueGbp: number;
+    openAlerts: number;
+    roomsReady: number;
+  };
+}
+
 export interface SuperReservation {
   id: string;
   property_id: string;
   guest_id: string;
   check_in: string;
   check_out: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
   guests_count: number;
   total_gbp: number;
   paid_gbp?: number;
